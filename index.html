@@ -119,6 +119,19 @@
     .calendar-day-shift-names{display:flex;flex-wrap:wrap;gap:3px;min-width:0}
     .calendar-day-shift-name{padding:3px 5px;border-radius:6px;font-weight:800;overflow-wrap:anywhere}
     @media(max-width:760px){.calendar-day-shifts{display:none}}
+  
+    #page-mobile .field-section{min-width:0;overflow-wrap:anywhere}
+    #page-mobile .field-education{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
+    #page-mobile .mobile-card{min-width:0;margin:0}
+    #page-mobile textarea{max-width:100%;box-sizing:border-box}
+    .field-task-link{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;width:100%;text-align:left;margin:6px 0;white-space:normal}
+    .field-task-link strong{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+    .field-task-link span{flex:0 1 auto;white-space:normal}
+    .special-task-card .detail-top,.special-task-title-row,.special-task-item{flex-wrap:wrap;min-width:0}
+    .special-task-card .detail-top>div,.special-task-item-info,.special-task-title-row h2{min-width:0;overflow-wrap:anywhere}
+    .special-shift-summary{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+    .special-shift-summary select{width:auto;max-width:100%}
+    @media(max-width:760px){#page-mobile .field-education{grid-template-columns:minmax(0,1fr)} #page-mobile .actions,.special-task-card .actions{flex-wrap:wrap} .field-task-link strong{flex-basis:100%} .special-task-card .detail-top>div{max-width:100%}}
   </style>
 </head>
 <body>
@@ -682,6 +695,7 @@ async function loadAll() {
   await ensureHolidayYear(calendarCursor.getFullYear(), false, false);
   await cleanupPatrolRecordsIfNewDay();
   await cleanupUnusedServerPhotos();
+  await cleanupMissingSpecialWorkers();
   await cleanupCompletedSpecialTasks();
   makeDue();
   renderCurrent();
@@ -1847,8 +1861,12 @@ function renderMobile() {
     </div>`).join("") : `<div class="card"><h2>현재 교육 임박자가 없습니다.</h2><p class="small">현장 모바일에서는 정기안전보건교육 임박자 표시를 제외합니다.</p></div>`;
   document.getElementById("page-mobile").innerHTML = `
     <div class="actions" style="margin-bottom:12px"><button onclick="loadAll()">새로고침</button></div>
-    ${cards}`;
+    <div class="card field-section"><h2>교육</h2><div class="field-education">${cards}</div></div>
+    <div class="card field-section"><h2>특별업무</h2>${specialTasks().map(task=>`<button class="field-task-link" onclick="openFieldSpecial('${jsString(task.id)}')"><strong>${escapeHtml(task.title||"제목 없음")}</strong><span>완료 ${(task.items||[]).filter(x=>x.confirmed).length}/${(task.items||[]).length}건 ›</span></button>`).join("")||'<p class="small">등록된 특별업무가 없습니다.</p>'}</div>
+    <div class="card field-section"><h2>업무일지 · ${todayStr()}</h2>${worklogDayCard(todayStr()).replace("openWorklogModal(","openFieldWorklog(")}</div>`;
 }
+function openFieldWorklog(date){worklogCursorDate=date;showPage("worklog");openWorklogModal(date);}
+function openFieldSpecial(id){const ids=specialTaskCollapsedSet();ids.delete(String(id));saveSpecialTaskCollapsedSet(ids);showPage("special");document.getElementById("special-card-"+id)?.scrollIntoView({block:"start"});}
 
 function renderDashboard() {
   const st=dashboardStats();
@@ -1884,6 +1902,17 @@ function dashboardOverdueModalHtml(){
 }
 
 function specialTasks(){ return jsonSetting("special_tasks", []); }
+let specialShiftFilters={};
+function specialShiftStatus(item){
+  if(item.type!=="worker") return "장비";
+  const shifts=shiftsByDate(todayStr()).filter(x=>String(x.worker_id)===String(item.source_id));
+  return [...new Set(shifts.map(x=>x.shift_type||"주간"))].join(" / ")||"미배정";
+}
+function specialShiftMatch(item,filter){const status=specialShiftStatus(item);return filter==="all"||(filter==="working"&&item.type==="worker"&&status!=="미배정"&&status!=="휴무")||(filter==="off"&&["미배정","휴무"].includes(status));}
+function setSpecialShiftFilter(id,value){specialShiftFilters[id]=value;renderSpecialTasks();}
+function specialShiftSummary(task){const items=(task.items||[]).filter(x=>x.type==="worker");const working=items.filter(x=>specialShiftMatch(x,"working")).length;const f=specialShiftFilters[task.id]||"all";return `<div class="special-shift-summary"><span>기사 ${items.length}명 · 오늘 근무 ${working}명 · 휴무/미배정 ${items.length-working}명</span><select aria-label="오늘 근무 필터" onchange="setSpecialShiftFilter('${jsString(task.id)}',this.value)">${[["all","전체"],["working","오늘 근무"],["off","휴무/미배정"]].map(([v,l])=>`<option value="${v}" ${f===v?"selected":""}>${l}</option>`).join("")}</select></div>`;}
+async function cleanupMissingSpecialWorkers(){const valid=new Set(state.workers.map(w=>String(w.id)));const tasks=specialTasks();let changed=false;for(const task of tasks){const old=task.items||[];task.items=old.filter(x=>x.type!=="worker"||valid.has(String(x.source_id)));if(old.length!==task.items.length){changed=true;task.completed_date=specialTaskIsComplete(task)?(task.completed_date||todayStr()):"";}}if(changed) await saveJsonSetting("special_tasks",tasks,"삭제 기사 특별업무 정리");}
+
 function specialTaskCollapsedSet(){
   try{
     const saved=JSON.parse(localStorage.getItem("ishm-special-task-collapsed")||"[]");
@@ -2168,10 +2197,10 @@ function renderSpecialTasks(){
     const businessFilter=specialTaskBusinessFilter(task.id);
     const titleRow=`<div class="special-task-title-row"><h2>${escapeHtml(task.title||"제목 없음")}</h2><button onclick="toggleSpecialTaskCollapse('${jsString(task.id)}')">${collapsed?"펼치기":"접기"}</button></div>`;
     const progress=specialTaskBusinessProgressHtml(task);
-    if(collapsed) return `<div class="card special-task-card ${complete?"completed":""}">${titleRow}${progress}</div>`;
-    const visibleItems=(task.items||[]).filter(item=>!item.confirmed&&(businessFilter==="__ALL__"||specialTaskBusinessKey(specialTaskItemCompany(item))===businessFilter));
-    const items=visibleItems.map(item=>`<div class="special-task-item" style="${businessColorStyle(specialTaskItemCompany(item))}"><div class="special-task-item-info"><b>${item.type==="equipment"?"장비":"기사님"} · ${escapeHtml(item.name||"")}</b><span class="mini" style="color:inherit">${escapeHtml(item.detail||"")}</span></div><button class="green" onclick="toggleSpecialTaskItem('${jsString(task.id)}','${jsString(item.key)}')">확인</button></div>`).join("")||`<p class="small">${businessFilter==="__ALL__"?"남아 있는 확인 항목이 없습니다.":"선택한 사업자에 남아 있는 확인 항목이 없습니다."}</p>`;
-    return `<div class="card special-task-card ${complete?"completed":""}"><div class="detail-top"><div>${titleRow}<span class="mini">등록일 ${escapeHtml(task.created_date||String(task.created_at||"").slice(0,10)||"-")} · 확인 ${doneCount}/${(task.items||[]).length}</span>${progress}</div><div class="actions" style="margin-top:0"><button onclick="openSpecialTaskConfirmedItems('${jsString(task.id)}')">확인처리 ${doneCount}건 보기</button><button onclick="editSpecialTask('${jsString(task.id)}')">수정</button><button class="red" onclick="deleteSpecialTask('${jsString(task.id)}')">삭제</button></div></div><div class="special-task-items">${items}</div></div>`;
+    if(collapsed) return `<div id="special-card-${escapeHtml(task.id)}" class="card special-task-card ${complete?"completed":""}">${titleRow}${progress}</div>`;
+    const visibleItems=(task.items||[]).filter(item=>!item.confirmed&&specialShiftMatch(item,specialShiftFilters[task.id]||"all")&&(businessFilter==="__ALL__"||specialTaskBusinessKey(specialTaskItemCompany(item))===businessFilter));
+    const items=visibleItems.map(item=>`<div class="special-task-item" style="${businessColorStyle(specialTaskItemCompany(item))}"><div class="special-task-item-info"><b>${item.type==="equipment"?"장비":"기사님"} · ${escapeHtml(item.name||"")}</b><span class="mini" style="color:inherit">${escapeHtml(item.detail||"")} · ${escapeHtml(specialShiftStatus(item))}</span></div><button class="green" onclick="toggleSpecialTaskItem('${jsString(task.id)}','${jsString(item.key)}')">확인</button></div>`).join("")||`<p class="small">${businessFilter==="__ALL__"?"남아 있는 확인 항목이 없습니다.":"선택한 사업자에 남아 있는 확인 항목이 없습니다."}</p>`;
+    return `<div id="special-card-${escapeHtml(task.id)}" class="card special-task-card ${complete?"completed":""}"><div class="detail-top"><div>${titleRow}<span class="mini">등록일 ${escapeHtml(task.created_date||String(task.created_at||"").slice(0,10)||"-")} · 확인 ${doneCount}/${(task.items||[]).length}</span>${progress}${specialShiftSummary(task)}</div><div class="actions" style="margin-top:0"><button onclick="openSpecialTaskConfirmedItems('${jsString(task.id)}')">확인처리 ${doneCount}건 보기</button><button onclick="editSpecialTask('${jsString(task.id)}')">수정</button><button class="red" onclick="deleteSpecialTask('${jsString(task.id)}')">삭제</button></div></div><div class="special-task-items">${items}</div></div>`;
   }).join("")||`<div class="card"><h2>등록된 특별업무가 없습니다.</h2><p class="small">KZX 업무지시가 내려오면 업무 추가 버튼으로 기사님과 장비를 연결해 관리할 수 있습니다.</p></div>`;
   document.getElementById("page-special").innerHTML=`<div class="card"><div class="special-task-toolbar"><div><h2>특별업무</h2><p class="small">KZX에서 내려온 장비점검·교육·현장 확인 업무를 대상별로 관리합니다.</p></div><div class="actions" style="margin-top:0"><button class="green" onclick="createPatrolSpecialTask()">순회점검</button><button class="primary" onclick="startSpecialTaskEditor()">+ 업무 추가</button></div></div></div>${editor}${cards}${specialTargetPickerHtml()}${specialTaskConfirmedItemsHtml()}`;
 }
@@ -2527,7 +2556,8 @@ async function deleteWorker(id){
   if(!confirm("삭제할까요? 관련 교육이력과 배정정보도 같이 정리됩니다.")) return;
   await db.from("education_records").delete().eq("worker_id",id);
   await db.from("training_history").delete().eq("worker_id",id);
-  await db.from("workers").delete().eq("id",id);
+  const deleted=await db.from("workers").delete().eq("id",id);
+  if(deleted.error){toast("기사님 삭제 오류");return;}
   const profiles=workerProfiles(); delete profiles[String(id)];
   await saveJsonSetting("worker_profiles",profiles,"기사님 정보");
   const assignments=educationAssignments().map(a=>({...a,worker_ids:(a.worker_ids||[]).filter(x=>Number(x)!==Number(id))})).filter(a=>a.worker_ids.length);
