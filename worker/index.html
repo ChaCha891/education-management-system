@@ -56,7 +56,7 @@ input[type=radio],input[type=checkbox]{min-height:22px;width:22px;height:22px;ac
 <body><main><div class="panel"><h1>ISHM 기사님 앱</h1><p class="muted">공지사항 · TBM · 내 교육 이력 · 근로자 청취조사 · 교육평가</p>
 <div id="login"><label>이메일</label><input id="email" type="email" autocomplete="username"><label>비밀번호</label><input id="password" type="password" autocomplete="current-password"><button id="loginBtn">로그인</button></div>
 
-<div id="home" class="hidden"><h2>기사님 전용 메뉴</h2><p id="workerInfo" class="muted"></p><div class="item worker-section"><button type="button" class="worker-section-head" data-section="notice" aria-expanded="false" aria-controls="section-body-notice"><span class="worker-section-title">공지사항</span><span class="worker-section-state" aria-live="polite">확인 완료</span><span class="worker-section-chevron" aria-hidden="true">⌄</span></button><div class="worker-section-body" id="section-body-notice" hidden><button class="secondary" id="noticeRefreshBtn">공지 새로고침</button><div id="driverNotices">공지사항을 불러오는 중...</div></div></div><div class="item worker-section"><button type="button" class="worker-section-head" data-section="tbm" aria-expanded="false" aria-controls="section-body-tbm"><span class="worker-section-title">오늘의 TBM</span><span class="worker-section-state" aria-live="polite">확인 완료</span><span class="worker-section-chevron" aria-hidden="true">⌄</span></button><div class="worker-section-body" id="section-body-tbm" hidden><p class="muted">월대는 근무표에 있는 날만 표시됩니다. 일대는 확인 완료 또는 휴무를 선택할 수 있습니다.</p><button class="secondary" id="tbmRefreshBtn">TBM 새로고침</button><div id="driverTbm">TBM 불러오는 중...</div></div></div><div class="item worker-section"><button type="button" class="worker-section-head" data-section="education" aria-expanded="false" aria-controls="section-body-education"><span class="worker-section-title">내 교육 이력</span><span class="worker-section-state" aria-live="polite">확인 완료</span><span class="worker-section-chevron" aria-hidden="true">⌄</span></button><div class="worker-section-body" id="section-body-education" hidden><p class="muted">기본 교육 2종 + 관리자가 공개한 추가 교육</p><button class="secondary" id="educationRefreshBtn">교육 이력 새로고침</button><div id="driverEducation">교육 이력을 불러오는 중...</div></div></div><div class="item worker-section"><button type="button" class="worker-section-head" data-section="listening" aria-expanded="false" aria-controls="section-body-listening"><span class="worker-section-title">근로자 청취조사</span><span class="worker-section-state" aria-live="polite">확인 완료</span><span class="worker-section-chevron" aria-hidden="true">⌄</span></button><div class="worker-section-body" id="section-body-listening" hidden><p class="muted">사업장 청취조사에 의한 유해·위험요인 조사표 · 실명 제출</p><button class="secondary" id="listeningRefreshBtn">청취조사 새로고침</button><div id="driverListening">청취조사를 불러오는 중...</div></div></div><div class="item worker-section"><button type="button" class="worker-section-head" data-section="eval" aria-expanded="false" aria-controls="section-body-eval"><span class="worker-section-title">교육평가</span><span class="worker-section-state" aria-live="polite">확인 완료</span><span class="worker-section-chevron" aria-hidden="true">⌄</span></button><div class="worker-section-body" id="section-body-eval" hidden><p class="muted">관리자가 배정한 객관식 4지선다형 평가 · 불합격 시 무제한 재응시</p><button class="secondary" id="evalRefreshBtn">교육평가 새로고침</button><div id="driverEvaluations">교육평가를 불러오는 중...</div></div></div><div class="item worker-section hidden" id="dispatchSection"><button type="button" class="worker-section-head" data-section="dispatch" aria-expanded="false" aria-controls="section-body-dispatch"><span class="worker-section-title">일대 배차 등록</span><span class="worker-section-state" aria-live="polite">확인 완료</span><span class="worker-section-chevron" aria-hidden="true">⌄</span></button><div class="worker-section-body" id="section-body-dispatch" hidden><p class="muted">작업일자·근무시간·장비종류·차량번호·신청부서·작업내용을 문자나 사진에서 가져옵니다.</p><div id="dispatchArea"></div></div></div><button class="secondary" id="logoutBtn">로그아웃</button></div>
+<div id="home" class="hidden"><h2>기사님 전용 메뉴</h2><div class="item" id="pushSettings"><b>🔔 휴대폰 푸시알림</b><p class="muted" id="pushStatus">알림 상태 확인 중...</p><button type="button" id="pushEnableBtn">푸시알림 허용</button><button type="button" class="secondary hidden" id="pushDisableBtn">이 기기 알림 해제</button></div><p id="workerInfo" class="muted"></p><div class="item worker-section"><button type="button" class="worker-section-head" data-section="notice" aria-expanded="false" aria-controls="section-body-notice"><span class="worker-section-title">공지사항</span><span class="worker-section-state" aria-live="polite">확인 완료</span><span class="worker-section-chevron" aria-hidden="true">⌄</span></button><div class="worker-section-body" id="section-body-notice" hidden><button class="secondary" id="noticeRefreshBtn">공지 새로고침</button><div id="driverNotices">공지사항을 불러오는 중...</div></div></div><div class="item worker-section"><button type="button" class="worker-section-head" data-section="tbm" aria-expanded="false" aria-controls="section-body-tbm"><span class="worker-section-title">오늘의 TBM</span><span class="worker-section-state" aria-live="polite">확인 완료</span><span class="worker-section-chevron" aria-hidden="true">⌄</span></button><div class="worker-section-body" id="section-body-tbm" hidden><p class="muted">월대는 근무표에 있는 날만 표시됩니다. 일대는 확인 완료 또는 휴무를 선택할 수 있습니다.</p><button class="secondary" id="tbmRefreshBtn">TBM 새로고침</button><div id="driverTbm">TBM 불러오는 중...</div></div></div><div class="item worker-section"><button type="button" class="worker-section-head" data-section="education" aria-expanded="false" aria-controls="section-body-education"><span class="worker-section-title">내 교육 이력</span><span class="worker-section-state" aria-live="polite">확인 완료</span><span class="worker-section-chevron" aria-hidden="true">⌄</span></button><div class="worker-section-body" id="section-body-education" hidden><p class="muted">기본 교육 2종 + 관리자가 공개한 추가 교육</p><button class="secondary" id="educationRefreshBtn">교육 이력 새로고침</button><div id="driverEducation">교육 이력을 불러오는 중...</div></div></div><div class="item worker-section"><button type="button" class="worker-section-head" data-section="listening" aria-expanded="false" aria-controls="section-body-listening"><span class="worker-section-title">근로자 청취조사</span><span class="worker-section-state" aria-live="polite">확인 완료</span><span class="worker-section-chevron" aria-hidden="true">⌄</span></button><div class="worker-section-body" id="section-body-listening" hidden><p class="muted">사업장 청취조사에 의한 유해·위험요인 조사표 · 실명 제출</p><button class="secondary" id="listeningRefreshBtn">청취조사 새로고침</button><div id="driverListening">청취조사를 불러오는 중...</div></div></div><div class="item worker-section"><button type="button" class="worker-section-head" data-section="eval" aria-expanded="false" aria-controls="section-body-eval"><span class="worker-section-title">교육평가</span><span class="worker-section-state" aria-live="polite">확인 완료</span><span class="worker-section-chevron" aria-hidden="true">⌄</span></button><div class="worker-section-body" id="section-body-eval" hidden><p class="muted">관리자가 배정한 객관식 4지선다형 평가 · 불합격 시 무제한 재응시</p><button class="secondary" id="evalRefreshBtn">교육평가 새로고침</button><div id="driverEvaluations">교육평가를 불러오는 중...</div></div></div><div class="item worker-section hidden" id="dispatchSection"><button type="button" class="worker-section-head" data-section="dispatch" aria-expanded="false" aria-controls="section-body-dispatch"><span class="worker-section-title">일대 배차 등록</span><span class="worker-section-state" aria-live="polite">확인 완료</span><span class="worker-section-chevron" aria-hidden="true">⌄</span></button><div class="worker-section-body" id="section-body-dispatch" hidden><p class="muted">작업일자·근무시간·장비종류·차량번호·신청부서·작업내용을 문자나 사진에서 가져옵니다.</p><div id="dispatchArea"></div></div></div><button class="secondary" id="logoutBtn">로그아웃</button></div>
 <p id="message" role="status"></p></div></main>
 <script>
 // 아래 두 값은 최신 ISHM index.html의 공개 Supabase URL 및 anon/publishable 키와 동일하게 설정하세요.
@@ -99,7 +99,7 @@ async function refresh(){
    for(const key of Object.keys(sectionCurrentFingerprints))delete sectionCurrentFingerprints[key];
   }
   sectionWorkerKey=user.id;
-  show('home');message('');await Promise.all([loadDriverNotices(profile.worker_id),loadDriverTbm(profile.worker_id),loadDriverEducation(),loadDriverListening(),loadDriverEvaluations(),...(driverEmploymentType==="일대"&&!employmentError?[renderDriverDispatch()]:[])]);
+  show('home');message('');updatePushStatus();openPushTarget();await Promise.all([loadDriverNotices(profile.worker_id),loadDriverTbm(profile.worker_id),loadDriverEducation(),loadDriverListening(),loadDriverEvaluations(),...(driverEmploymentType==="일대"&&!employmentError?[renderDriverDispatch()]:[])]);
 }
 $('loginBtn').onclick=async()=>{
   if(!client){message('Supabase 연결이 설정되지 않았습니다.',true);return;}
@@ -418,6 +418,73 @@ setInterval(()=>{
  if(collapsed('listening')&&!listeningBusy&&!listeningDraftSurveyId)loadDriverListening();
  if(collapsed('eval')&&!evalBusy&&evalDraftExamId===null)loadDriverEvaluations();
 },120000);
+
+// v28: Web Push 구독 (VAPID 공개키만 클라이언트에 저장)
+const VAPID_PUBLIC_KEY = 'BNVVi4bWuKYqFRFvfI8vRk19_KFVXcGL16_VPVTtIp38DoaxUZkPwzuTMmZAeELbv2s6rLiMWKA1unU-XdWkPXI';
+const PUSH_SECTIONS = new Set(['notice','tbm','education','listening','eval']);
+function vapidToBytes(base64){
+ const padding='='.repeat((4-base64.length%4)%4);
+ const raw=atob((base64+padding).replace(/-/g,'+').replace(/_/g,'/'));
+ return Uint8Array.from(raw, ch=>ch.charCodeAt(0));
+}
+function openPushTarget(){
+ const section=new URLSearchParams(location.search).get('push_section');
+ if(!PUSH_SECTIONS.has(section))return;
+ const head=document.querySelector('[data-section="'+section+'"]');
+ if(!head)return;
+ if(head.getAttribute('aria-expanded')!=='true')head.click();
+ head.scrollIntoView({behavior:'smooth',block:'start'});
+ history.replaceState(null,'',location.pathname+location.hash);
+}
+async function getPushRegistration(){
+ if(!('serviceWorker' in navigator))throw new Error('이 브라우저는 서비스 워커를 지원하지 않습니다.');
+ await navigator.serviceWorker.register('./sw.js',{scope:'./'});
+ return navigator.serviceWorker.ready;
+}
+async function updatePushStatus(){
+ const status=$('pushStatus'),on=$('pushEnableBtn'),off=$('pushDisableBtn');
+ if(!('PushManager' in window)||!('Notification' in window)||!window.isSecureContext){
+  status.textContent='이 브라우저에서는 웹 푸시알림을 사용할 수 없습니다.';on.disabled=true;off.classList.add('hidden');return;
+ }
+ try{
+  const reg=await getPushRegistration();
+  const sub=await reg.pushManager.getSubscription();
+  status.textContent=sub?'이 기기에서 푸시알림이 허용되어 있습니다.':'이 기기에서 푸시알림을 아직 허용하지 않았습니다.';
+  on.classList.toggle('hidden',!!sub);off.classList.toggle('hidden',!sub);
+ }catch(e){status.textContent='알림 상태 확인 실패: '+e.message;}
+}
+$('pushEnableBtn').onclick=async()=>{
+ const btn=$('pushEnableBtn');btn.disabled=true;
+ try{
+  const {data:{user},error:userError}=await client.auth.getUser();
+  if(userError||!user)throw new Error('먼저 기사님 계정으로 로그인해 주세요.');
+  const permission=await Notification.requestPermission();
+  if(permission!=='granted')throw new Error('알림 권한이 허용되지 않았습니다. 휴대폰 설정에서 확인해 주세요.');
+  const reg=await getPushRegistration();
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vapidToBytes(VAPID_PUBLIC_KEY)});
+  const json=sub.toJSON();
+  const {error}=await client.from('ishm_push_subscriptions').upsert({
+   user_id:user.id,endpoint:sub.endpoint,p256dh:json.keys.p256dh,auth_key:json.keys.auth_key,updated_at:new Date().toISOString()
+  },{onConflict:'endpoint'});
+  if(error)throw error;
+  message('이 기기의 푸시알림 구독이 저장되었습니다.');
+ }catch(e){message('푸시알림 설정 실패: '+(e.message||e),true);}
+ finally{btn.disabled=false;await updatePushStatus();}
+};
+$('pushDisableBtn').onclick=async()=>{
+ const btn=$('pushDisableBtn');btn.disabled=true;
+ try{
+  const reg=await getPushRegistration();const sub=await reg.pushManager.getSubscription();
+  if(sub){
+   const {error}=await client.from('ishm_push_subscriptions').delete().eq('endpoint',sub.endpoint);
+   if(error)throw error;
+   await sub.unsubscribe();
+  }
+  message('이 기기의 푸시알림을 해제했습니다.');
+ }catch(e){message('푸시알림 해제 실패: '+(e.message||e),true);}
+ finally{btn.disabled=false;await updatePushStatus();}
+};
 
 $('educationRefreshBtn').onclick=loadDriverEducation;
 $('tbmRefreshBtn').onclick=async()=>{if(driverTbmWorkerId)await loadDriverTbm(driverTbmWorkerId);};
