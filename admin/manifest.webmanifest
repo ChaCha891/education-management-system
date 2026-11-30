@@ -1,0 +1,25 @@
+{
+  "id": "./admin-app",
+  "name": "ISHM 관리자 · 현장관리 시스템",
+  "short_name": "ISHM 관리자",
+  "description": "ISHM 현장관리 시스템",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1d4ed8",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
