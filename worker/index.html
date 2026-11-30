@@ -3,7 +3,50 @@
 <title>ISHM 기사님 앱 · TBM 확인</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-*{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:#f4f6fa;color:#172033;margin:0}main{max-width:520px;margin:40px auto;padding:16px}.panel{background:white;padding:22px;border-radius:18px;box-shadow:0 5px 22px #1c315012}h1{font-size:23px}h2{font-size:17px}label{display:block;font-weight:700;margin:16px 0 5px}input{width:100%;padding:12px;border:1px solid #ccd3df;border-radius:10px;font-size:16px}button{width:100%;padding:13px;border:0;border-radius:10px;background:#2563eb;color:white;font-weight:800;margin-top:15px;cursor:pointer}button.secondary{background:#e8edf6;color:#1c3150}.hidden{display:none}.muted{color:#657185;font-size:13px}.item{padding:14px;margin-top:10px;border:1px solid #dce2ed;border-radius:12px;background:#f9fafc}.error{color:#b91c1c;white-space:pre-wrap}.success{color:#166534}textarea{width:100%;min-height:100px;resize:vertical;padding:12px;border:1px solid #ccd3df;border-radius:10px;font:inherit}button:disabled{opacity:.5;cursor:not-allowed}.survey-actions{display:flex;gap:8px}.survey-actions button{flex:1}.item label{margin-top:10px}.listening-item{background:#fff}.listening-status{white-space:pre-wrap;overflow-wrap:anywhere}</style><link rel="manifest" href="./manifest.webmanifest">
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:#f4f6fa;color:#172033;margin:0}main{max-width:520px;margin:40px auto;padding:16px}.panel{background:white;padding:22px;border-radius:18px;box-shadow:0 5px 22px #1c315012}h1{font-size:23px}h2{font-size:17px}label{display:block;font-weight:700;margin:16px 0 5px}input{width:100%;padding:12px;border:1px solid #ccd3df;border-radius:10px;font-size:16px}button{width:100%;padding:13px;border:0;border-radius:10px;background:#2563eb;color:white;font-weight:800;margin-top:15px;cursor:pointer}button.secondary{background:#e8edf6;color:#1c3150}.hidden{display:none}.muted{color:#657185;font-size:13px}.item{padding:14px;margin-top:10px;border:1px solid #dce2ed;border-radius:12px;background:#f9fafc}.error{color:#b91c1c;white-space:pre-wrap}.success{color:#166534}textarea{width:100%;min-height:100px;resize:vertical;padding:12px;border:1px solid #ccd3df;border-radius:10px;font:inherit}button:disabled{opacity:.5;cursor:not-allowed}.survey-actions{display:flex;gap:8px}.survey-actions button{flex:1}.item label{margin-top:10px}.listening-item{background:#fff}.listening-status{white-space:pre-wrap;overflow-wrap:anywhere}
+/* 기사님 앱 v26: 고령 사용자 친화형 그린 테마 (기존 기능 보존) */
+:root{--worker-green:#15803d;--worker-green-dark:#166534;--worker-green-light:#f0fdf4;--worker-border:#bbdfc5}
+body{background:#f1f8f2;color:#173423;font-size:17px;line-height:1.6}
+main{max-width:620px;margin:16px auto;padding:12px}
+.panel{padding:20px;border:1px solid #d9e9dd;box-shadow:0 5px 22px #17452c12}
+h1{font-size:26px;line-height:1.35;color:#166534;margin:0 0 10px}
+h2{font-size:20px;line-height:1.45;color:#166534}
+label{font-size:17px;color:#234333}
+input,textarea{font-size:17px;line-height:1.5;min-height:52px;border:1.5px solid #b6cbbb;border-radius:12px;padding:12px;background:#fff;color:#172b20}
+textarea{min-height:130px}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid #86efac;outline-offset:2px}
+button{min-height:54px;padding:13px 16px;border-radius:13px;background:var(--worker-green);font-size:17px;line-height:1.35;overflow-wrap:anywhere}
+button:hover:not(:disabled){background:var(--worker-green-dark)}
+button.secondary{background:#e5f4e9;color:#155e35;border:1px solid #b6dcc2}
+button.secondary:hover:not(:disabled){background:#d2ebd9}
+.item{background:#fbfefb;border:1px solid #d5e7d9;border-left:4px solid #4cae6c;padding:16px;border-radius:14px;margin-top:14px;overflow-wrap:anywhere}
+.muted{color:#53665b;font-size:15px;line-height:1.55}
+.success{color:#166534;font-weight:700}
+.error{color:#b91c1c;font-weight:700}
+.survey-actions{flex-wrap:wrap}
+.survey-actions button{min-width:130px}
+input[type=radio],input[type=checkbox]{min-height:22px;width:22px;height:22px;accent-color:var(--worker-green)}
+#home>h2{margin-top:22px}
+#home>.item>h2{margin-top:0}
+#workerInfo{font-size:15px;overflow-wrap:anywhere}
+@media(max-width:520px){main{margin:0 auto;padding:10px}.panel{padding:16px;border-radius:14px}h1{font-size:24px}h2{font-size:19px}button{min-height:54px}.item{padding:13px}}
+
+/* v27 기사님 메뉴: 큰 접기/펼치기 헤더, 평상시 회색 / 변경 시 초록 */
+.worker-section{padding:0!important;border:2px solid #cbd5e1!important;border-left:2px solid #cbd5e1!important;background:#fff!important;overflow:hidden}
+.worker-section.has-update{border-color:#22c55e!important;box-shadow:0 0 0 3px #bbf7d0,0 0 17px #4ade8066!important}
+.worker-section-head{display:flex;align-items:center;gap:12px;width:100%;min-height:74px;padding:15px 17px;margin:0;border:0;border-radius:0;background:#e5e7eb!important;color:#374151!important;text-align:left;font-size:20px;font-weight:900;line-height:1.35}
+.worker-section.has-update>.worker-section-head{background:#dcfce7!important;color:#166534!important}
+.worker-section-title{flex:1;min-width:0;overflow-wrap:anywhere}
+.worker-section-state{font-size:13px;font-weight:900;white-space:nowrap;color:#4b5563}
+.worker-section.has-update .worker-section-state{color:#166534}
+.worker-section-chevron{font-size:22px;font-weight:900;flex:none}
+.worker-section-head[aria-expanded="true"] .worker-section-chevron{transform:rotate(180deg)}
+.worker-section-body{padding:0 15px 17px}
+.worker-section-body[hidden]{display:none!important}
+.worker-section-body>.muted:first-child{margin-top:16px}
+.worker-section-body>button:first-child{margin-top:16px}
+@media(max-width:520px){.worker-section-head{font-size:19px;padding:15px 12px;gap:8px}.worker-section-body{padding:0 12px 14px}}
+</style><link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <meta name="theme-color" content="#15803d">
@@ -13,7 +56,7 @@
 <body><main><div class="panel"><h1>ISHM 기사님 앱</h1><p class="muted">공지사항 · TBM · 내 교육 이력 · 근로자 청취조사 · 교육평가</p>
 <div id="login"><label>이메일</label><input id="email" type="email" autocomplete="username"><label>비밀번호</label><input id="password" type="password" autocomplete="current-password"><button id="loginBtn">로그인</button></div>
 
-<div id="home" class="hidden"><h2>기사님 전용 메뉴</h2><p id="workerInfo" class="muted"></p><div class="item"><h2>공지사항</h2><button class="secondary" id="noticeRefreshBtn">공지 새로고침</button><div id="driverNotices">공지사항을 불러오는 중...</div></div><div class="item"><h2>오늘의 TBM</h2><p class="muted">월대는 근무표에 있는 날만 표시됩니다. 일대는 확인 완료 또는 휴무를 선택할 수 있습니다.</p><button class="secondary" id="tbmRefreshBtn">TBM 새로고침</button><div id="driverTbm">TBM 불러오는 중...</div></div><div class="item"><h2>내 교육 이력</h2><p class="muted">기본 교육 2종 + 관리자가 공개한 추가 교육</p><button class="secondary" id="educationRefreshBtn">교육 이력 새로고침</button><div id="driverEducation">교육 이력을 불러오는 중...</div></div><div class="item"><h2>근로자 청취조사</h2><p class="muted">사업장 청취조사에 의한 유해·위험요인 조사표 · 실명 제출</p><button class="secondary" id="listeningRefreshBtn">청취조사 새로고침</button><div id="driverListening">청취조사를 불러오는 중...</div></div><div class="item"><h2>교육평가</h2><p class="muted">관리자가 배정한 객관식 4지선다형 평가 · 불합격 시 무제한 재응시</p><button class="secondary" id="evalRefreshBtn">교육평가 새로고침</button><div id="driverEvaluations">교육평가를 불러오는 중...</div></div><div class="item hidden" id="dispatchSection"><h2>일대 배차 등록</h2><p class="muted">작업일자·근무시간·장비종류·차량번호·신청부서·작업내용을 문자나 사진에서 가져옵니다.</p><div id="dispatchArea"></div></div><button class="secondary" id="logoutBtn">로그아웃</button></div>
+<div id="home" class="hidden"><h2>기사님 전용 메뉴</h2><p id="workerInfo" class="muted"></p><div class="item worker-section"><button type="button" class="worker-section-head" data-section="notice" aria-expanded="false" aria-controls="section-body-notice"><span class="worker-section-title">공지사항</span><span class="worker-section-state" aria-live="polite">확인 완료</span><span class="worker-section-chevron" aria-hidden="true">⌄</span></button><div class="worker-section-body" id="section-body-notice" hidden><button class="secondary" id="noticeRefreshBtn">공지 새로고침</button><div id="driverNotices">공지사항을 불러오는 중...</div></div></div><div class="item worker-section"><button type="button" class="worker-section-head" data-section="tbm" aria-expanded="false" aria-controls="section-body-tbm"><span class="worker-section-title">오늘의 TBM</span><span class="worker-section-state" aria-live="polite">확인 완료</span><span class="worker-section-chevron" aria-hidden="true">⌄</span></button><div class="worker-section-body" id="section-body-tbm" hidden><p class="muted">월대는 근무표에 있는 날만 표시됩니다. 일대는 확인 완료 또는 휴무를 선택할 수 있습니다.</p><button class="secondary" id="tbmRefreshBtn">TBM 새로고침</button><div id="driverTbm">TBM 불러오는 중...</div></div></div><div class="item worker-section"><button type="button" class="worker-section-head" data-section="education" aria-expanded="false" aria-controls="section-body-education"><span class="worker-section-title">내 교육 이력</span><span class="worker-section-state" aria-live="polite">확인 완료</span><span class="worker-section-chevron" aria-hidden="true">⌄</span></button><div class="worker-section-body" id="section-body-education" hidden><p class="muted">기본 교육 2종 + 관리자가 공개한 추가 교육</p><button class="secondary" id="educationRefreshBtn">교육 이력 새로고침</button><div id="driverEducation">교육 이력을 불러오는 중...</div></div></div><div class="item worker-section"><button type="button" class="worker-section-head" data-section="listening" aria-expanded="false" aria-controls="section-body-listening"><span class="worker-section-title">근로자 청취조사</span><span class="worker-section-state" aria-live="polite">확인 완료</span><span class="worker-section-chevron" aria-hidden="true">⌄</span></button><div class="worker-section-body" id="section-body-listening" hidden><p class="muted">사업장 청취조사에 의한 유해·위험요인 조사표 · 실명 제출</p><button class="secondary" id="listeningRefreshBtn">청취조사 새로고침</button><div id="driverListening">청취조사를 불러오는 중...</div></div></div><div class="item worker-section"><button type="button" class="worker-section-head" data-section="eval" aria-expanded="false" aria-controls="section-body-eval"><span class="worker-section-title">교육평가</span><span class="worker-section-state" aria-live="polite">확인 완료</span><span class="worker-section-chevron" aria-hidden="true">⌄</span></button><div class="worker-section-body" id="section-body-eval" hidden><p class="muted">관리자가 배정한 객관식 4지선다형 평가 · 불합격 시 무제한 재응시</p><button class="secondary" id="evalRefreshBtn">교육평가 새로고침</button><div id="driverEvaluations">교육평가를 불러오는 중...</div></div></div><div class="item worker-section hidden" id="dispatchSection"><button type="button" class="worker-section-head" data-section="dispatch" aria-expanded="false" aria-controls="section-body-dispatch"><span class="worker-section-title">일대 배차 등록</span><span class="worker-section-state" aria-live="polite">확인 완료</span><span class="worker-section-chevron" aria-hidden="true">⌄</span></button><div class="worker-section-body" id="section-body-dispatch" hidden><p class="muted">작업일자·근무시간·장비종류·차량번호·신청부서·작업내용을 문자나 사진에서 가져옵니다.</p><div id="dispatchArea"></div></div></div><button class="secondary" id="logoutBtn">로그아웃</button></div>
 <p id="message" role="status"></p></div></main>
 <script>
 // 아래 두 값은 최신 ISHM index.html의 공개 Supabase URL 및 anon/publishable 키와 동일하게 설정하세요.
@@ -40,7 +83,7 @@ async function refresh(){
    if(workerProfile?.name)displayName=workerProfile.name;
    driverRealName=displayName;
    // 근무 구분은 서버에서 로그인 계정에 연결된 기사님 ID로만 조회합니다.
-   // 조회 실패 시 배차를 노출하지 않아 월대 기사님에게 잘못 표시되는 것을 방지합니다.
+   // 서버에서 정확히 일대로 확인된 계정에만 배차 메뉴를 표시합니다.
    driverEmploymentType="";
    const dispatchSection=$('dispatchSection');
    dispatchSection.classList.add('hidden');
@@ -48,10 +91,15 @@ async function refresh(){
    if(employmentError){console.warn('근무 구분 조회 실패',employmentError);}
    else {
      driverEmploymentType=String(employmentData||'').trim();
-     if(driverEmploymentType!=='월대')dispatchSection.classList.remove('hidden');
+     if(driverEmploymentType==='일대')dispatchSection.classList.remove('hidden');
    }
    $('workerInfo').textContent=`기사님: ${displayName||'이름 확인 필요'} · 번호: ${profile.worker_id} · 로그인: ${user.email||''}`;
-  show('home');message('');await Promise.all([loadDriverNotices(profile.worker_id),loadDriverTbm(profile.worker_id),loadDriverEducation(),loadDriverListening(),loadDriverEvaluations(),...(driverEmploymentType!=="월대"&&!employmentError?[renderDriverDispatch()]:[])]);
+  if(sectionWorkerKey!==user.id){
+   for(const [key] of workerSectionConfig){const head=document.querySelector('[data-section="'+key+'"]');if(head){head.setAttribute('aria-expanded','false');$(head.getAttribute('aria-controls')).hidden=true;sectionSetUpdated(key,false);}}
+   for(const key of Object.keys(sectionCurrentFingerprints))delete sectionCurrentFingerprints[key];
+  }
+  sectionWorkerKey=user.id;
+  show('home');message('');await Promise.all([loadDriverNotices(profile.worker_id),loadDriverTbm(profile.worker_id),loadDriverEducation(),loadDriverListening(),loadDriverEvaluations(),...(driverEmploymentType==="일대"&&!employmentError?[renderDriverDispatch()]:[])]);
 }
 $('loginBtn').onclick=async()=>{
   if(!client){message('Supabase 연결이 설정되지 않았습니다.',true);return;}
@@ -284,7 +332,7 @@ function renderDriverDispatch(){
  };
  $('dispatchRaw').addEventListener('input',()=>{dispatchSource='text';});
  $('dispatchSubmitBtn').onclick=async()=>{
-  if(dispatchBusy||driverEmploymentType==="월대")return;
+  if(dispatchBusy||driverEmploymentType!=="일대")return;
   const date=$('dispatchDate').value,start=$('dispatchStart').value,end=$('dispatchEnd').value;
   const equipment=$('dispatchEquipment').value.trim(),vehicle=$('dispatchVehicle').value.trim(),department=$('dispatchDepartment').value.trim(),description=$('dispatchDescription').value.trim();
   if(!date||!start||!end||!equipment||!vehicle||!department||!description)return alert('작업일자, 근무시간, 장비종류, 차량번호, 신청부서, 작업내용을 모두 입력해 주세요.');
@@ -297,10 +345,84 @@ function renderDriverDispatch(){
  };
 }
 
+
+// 접기/펼치기 및 새 내용 표시. 서버 데이터는 수정하지 않고 이 기기에서 마지막 확인 상태만 저장합니다.
+const workerSectionConfig=[
+ ['notice','driverNotices'],['tbm','driverTbm'],['education','driverEducation'],
+ ['listening','driverListening'],['eval','driverEvaluations'],['dispatch','dispatchArea']
+];
+let sectionWorkerKey='';
+const sectionCurrentFingerprints={};
+function sectionStorageKey(key){return 'ishm-worker-seen-v1:'+sectionWorkerKey+':'+key;}
+function sectionHash(value){let h=2166136261;for(let i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36);}
+function sectionGetSeen(key){try{return localStorage.getItem(sectionStorageKey(key));}catch(_){return null;}}
+function sectionSetSeen(key,value){try{localStorage.setItem(sectionStorageKey(key),value);}catch(_){}}
+function sectionSetUpdated(key,updated){
+ const head=document.querySelector('[data-section="'+key+'"]');if(!head)return;
+ const panel=head.closest('.worker-section');panel.classList.toggle('has-update',updated);
+ head.querySelector('.worker-section-state').textContent=updated?'새 내용':'확인 완료';
+}
+function sectionMarkSeen(key){
+ const fingerprint=sectionCurrentFingerprints[key];
+ if(fingerprint){sectionSetSeen(key,fingerprint);sectionSetUpdated(key,false);}
+}
+function sectionFingerprint(area){
+ const clone=area.cloneNode(true);
+ clone.querySelectorAll('button,input,textarea,select,details,summary,[role="status"]').forEach(x=>x.remove());
+ // 공지 읽음 여부 등 사용자 행동으로 바뀌는 표시를 새 공지로 오인하지 않도록 제외
+ const txt=clone.textContent.replace(/✓\s*읽음|●\s*미확인/g,'').replace(/\s+/g,' ').trim();
+ return sectionHash(txt);
+}
+function sectionAfterLoad(key,areaId){
+ if(!sectionWorkerKey)return;
+ const area=$(areaId);if(!area)return;
+ const text=area.textContent.trim();
+ if(!text||/^(공지사항을 불러오는 중|TBM 불러오는 중|교육 이력을 불러오는 중|청취조사를 불러오는 중|교육평가를 불러오는 중)/.test(text)||/조회 오류|조회 실패|불러오기 실패/.test(text))return;
+ const fingerprint=sectionFingerprint(area);sectionCurrentFingerprints[key]=fingerprint;
+ const seen=sectionGetSeen(key);
+ if(seen===null){sectionSetSeen(key,fingerprint);sectionSetUpdated(key,false);return;}
+ const head=document.querySelector('[data-section="'+key+'"]');
+ if(head?.getAttribute('aria-expanded')==='true'){sectionMarkSeen(key);return;}
+ sectionSetUpdated(key,seen!==fingerprint);
+}
+function initWorkerSections(){
+ for(const [key] of workerSectionConfig){
+  const head=document.querySelector('[data-section="'+key+'"]');if(!head)continue;
+  head.onclick=()=>{
+   const expanded=head.getAttribute('aria-expanded')==='true';
+   head.setAttribute('aria-expanded',String(!expanded));
+   $(head.getAttribute('aria-controls')).hidden=expanded;
+   if(!expanded)sectionMarkSeen(key);
+  };
+ }
+}
+// 각 목록이 서버에서 정상적으로 다시 로드된 직후 변경 여부 확인
+const sectionLoadNotices=loadDriverNotices;
+loadDriverNotices=async function(...args){const r=await sectionLoadNotices(...args);sectionAfterLoad('notice','driverNotices');return r;};
+const sectionLoadTbm=loadDriverTbm;
+loadDriverTbm=async function(...args){const r=await sectionLoadTbm(...args);sectionAfterLoad('tbm','driverTbm');return r;};
+const sectionLoadEducation=loadDriverEducation;
+loadDriverEducation=async function(...args){const r=await sectionLoadEducation(...args);sectionAfterLoad('education','driverEducation');return r;};
+const sectionLoadListening=loadDriverListening;
+loadDriverListening=async function(...args){const r=await sectionLoadListening(...args);sectionAfterLoad('listening','driverListening');return r;};
+const sectionLoadEvaluations=loadDriverEvaluations;
+loadDriverEvaluations=async function(...args){const r=await sectionLoadEvaluations(...args);sectionAfterLoad('eval','driverEvaluations');return r;};
+initWorkerSections();
+// 접힌 목록만 주기적으로 확인합니다. 작성 중인 설문/평가를 덮어쓰지 않습니다.
+setInterval(()=>{
+ if(!client||!sectionWorkerKey||document.hidden||$('home').classList.contains('hidden'))return;
+ const collapsed=key=>document.querySelector('[data-section="'+key+'"]')?.getAttribute('aria-expanded')==='false';
+ if(collapsed('notice')&&driverNoticeWorkerId)loadDriverNotices(driverNoticeWorkerId);
+ if(collapsed('tbm')&&driverTbmWorkerId)loadDriverTbm(driverTbmWorkerId);
+ if(collapsed('education'))loadDriverEducation();
+ if(collapsed('listening')&&!listeningBusy&&!listeningDraftSurveyId)loadDriverListening();
+ if(collapsed('eval')&&!evalBusy&&evalDraftExamId===null)loadDriverEvaluations();
+},120000);
+
 $('educationRefreshBtn').onclick=loadDriverEducation;
 $('tbmRefreshBtn').onclick=async()=>{if(driverTbmWorkerId)await loadDriverTbm(driverTbmWorkerId);};
 $('noticeRefreshBtn').onclick=async()=>{await refresh();};
-$('logoutBtn').onclick=async()=>{await client.auth.signOut();show('login');message('로그아웃했습니다.');};
+$('logoutBtn').onclick=async()=>{await client.auth.signOut();sectionWorkerKey='';show('login');message('로그아웃했습니다.');};
 if(SUPABASE_URL.startsWith('YOUR_')||SUPABASE_ANON_KEY.startsWith('YOUR_')){
   message('Supabase URL과 공개 키를 설정해야 로그인할 수 있습니다.',true);
 }else{
