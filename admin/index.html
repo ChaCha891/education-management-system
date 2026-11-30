@@ -273,7 +273,11 @@ function ready() {
     document.getElementById("setup-warning").classList.remove("hidden");
     return false;
   }
-  db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  // Legacy management tables use the anon role; keep this client isolated from persisted auth sessions.
+  // Authenticated admin features continue using their separate noticeClient() session.
+  db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "ishm-admin-legacy-anon-v27" }
+  });
   photoDb = supabase.createClient(PHOTO_SUPABASE_URL, PHOTO_SUPABASE_KEY);
   return true;
 }
