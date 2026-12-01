@@ -152,6 +152,7 @@
     <div class="nav" id="main-nav" onclick="event.stopPropagation()">
       <button onclick="showPage('overview')" id="nav-overview">통합 요약</button>
       <button onclick="showPage('mobile')" id="nav-mobile">현장 모바일</button>
+       <button onclick="showPage('dispatch')" id="nav-dispatch">일대 배차</button>
       <button onclick="showPage('dashboard')" id="nav-dashboard">PC 대시보드</button>
       <button onclick="showPage('calendar')" id="nav-calendar">캘린더</button>
       <button onclick="showPage('workers')" id="nav-workers">기사님</button>
@@ -166,7 +167,7 @@
       <button onclick="showPage('tbm')" id="nav-tbm">TBM 관리</button>
       <button onclick="showPage('listening')" id="nav-listening">근로자 청취조사</button>
        <button onclick="showPage('evaluations')" id="nav-evaluations">교육평가</button>
-       <button onclick="showPage('dispatch')" id="nav-dispatch">일대 배차</button>
+       
       <button onclick="showPage('settings')" id="nav-settings">설정</button>
     </div>
   </div>
@@ -1357,7 +1358,7 @@ function startTodayAutoUpdater() {
 
 
 // v25: 기존 탭을 그대로 사용하며 새 통합 요약 화면과 빠른 이동만 추가합니다.
-const ishmQuickPages=[['overview','🏠 통합 요약'],['mobile','📱 현장 모바일'],['dashboard','📊 PC 대시보드'],['calendar','📅 캘린더'],['workers','👷 기사님'],['incidents','⚠️ 지적·사고'],['history','🎓 교육현황'],['equipment','🚜 장비관리'],['worklog','📝 업무일지'],['special','📋 특별업무'],['notices','📢 공지사항'],['tbm','🦺 TBM'],['listening','💬 청취조사'],['evaluations','📄 교육평가'],['dispatch','🚚 일대 배차'],['memo','📌 메모'],['retention','🗄️ 보관관리'],['settings','⚙️ 설정']];
+const ishmQuickPages=[['overview','🏠 통합 요약'],['mobile','📱 현장 모바일'],['dispatch','🚚 일대 배차'],['dashboard','📊 PC 대시보드'],['calendar','📅 캘린더'],['workers','👷 기사님'],['incidents','⚠️ 지적·사고'],['history','🎓 교육현황'],['equipment','🚜 장비관리'],['worklog','📝 업무일지'],['special','📋 특별업무'],['notices','📢 공지사항'],['tbm','🦺 TBM'],['listening','💬 청취조사'],['evaluations','📄 교육평가'],['memo','📌 메모'],['retention','🗄️ 보관관리'],['settings','⚙️ 설정']];
 function toggleQuickNav(force){
  const panel=document.getElementById('ishm-quick-panel');const btn=document.getElementById('ishm-quick-toggle');if(!panel)return;
  const open=typeof force==='boolean'?force:panel.classList.contains('hidden');
@@ -4062,17 +4063,59 @@ function renderEvaluations(){
  <div class="card"><div class="detail-top"><h2>응시 결과 (${attempts.length}회)</h2><button onclick="evalCsv()">응시 결과 CSV</button></div><div class="table-wrap"><table><thead><tr><th>기사님</th><th>응시 횟수</th><th>최고 점수</th><th>합격 여부</th><th>최근 응시</th></tr></thead><tbody>${[...assigned].map(id=>{const st=stats.get(id);return `<tr><td>${escapeHtml(workerNameById(id)||id)}</td><td>${st?.count||0}</td><td>${st?st.best.toFixed(2):'-'}</td><td>${st?(st.passed?'합격':'불합격'):'미응시'}</td><td>${st?.last?escapeHtml(formatDateTime(st.last.submitted_at)):'-'}</td></tr>`}).join('')||'<tr><td colspan="5">배정된 기사님이 없습니다.</td></tr>'}</tbody></table></div><details style="margin-top:12px"><summary>전체 응시 이력 보기</summary><div class="table-wrap"><table><thead><tr><th>기사님</th><th>차수</th><th>점수</th><th>합격</th><th>일시</th></tr></thead><tbody>${attempts.map(a=>`<tr><td>${escapeHtml(workerNameById(a.worker_id)||a.worker_id)}</td><td>${a.attempt_no}</td><td>${a.score}</td><td>${a.passed?'합격':'불합격'}</td><td>${escapeHtml(formatDateTime(a.submitted_at))}</td></tr>`).join('')}</tbody></table></div></details></div>`:''}`;
 }
 
-// 일대 배차 관리자 조회: 로그인된 관리자에게만 서버 RPC에서 결과를 제공합니다.
-let adminDispatchRows=[],adminDispatchError='',adminDispatchBusy=false;
+// v31 일대 배차 관리자 조회 및 확인. 서버에서 관리자 권한을 재검증합니다.
+let adminDispatchRows=[],adminDispatchError='',adminDispatchBusy=false,adminDispatchSavingId=null;
+const dispatchFields=[['work_date','작업일자'],['start_time','시작 시간'],['end_time','종료 시간'],['equipment_type','장비종류'],['vehicle_number','차량번호'],['request_department','신청부서'],['work_description','작업내용']];
+function adminDispatchMissing(x){return dispatchFields.filter(([k])=>!String(x[k]??'').trim()).map(([,label])=>label);}
+function adminDispatchConfirmed(x){
+ if(!x.admin_confirmed_at)return false;
+ const ack=Date.parse(x.admin_confirmed_at),change=Date.parse(x.updated_at||x.created_at||'');
+ return Number.isFinite(ack)&&(!Number.isFinite(change)||ack>=change);
+}
 async function loadAdminDispatch(){
- if(adminDispatchBusy)return;adminDispatchBusy=true;adminDispatchError='';renderAdminDispatch();
- try{const {data,error}=await noticeClient().rpc('ishm_dispatch_admin_list_v24');if(error)throw error;adminDispatchRows=Array.isArray(data)?data:[];}
- catch(e){adminDispatchError=e.message||String(e);}
+ if(adminDispatchBusy)return;
+ adminDispatchBusy=true;adminDispatchError='';renderAdminDispatch();
+ try{
+  const {data,error}=await noticeClient().rpc('ishm_dispatch_admin_list_v31');
+  if(error)throw error;
+  adminDispatchRows=Array.isArray(data)?data:[];
+ }catch(e){adminDispatchError=e.message||String(e);}
  finally{adminDispatchBusy=false;renderAdminDispatch();if(currentPage==='overview')renderOverview();}
+}
+async function adminDispatchConfirm(id){
+ if(adminDispatchSavingId!==null)return;
+ const row=adminDispatchRows.find(x=>String(x.id)===String(id));if(!row)return;
+ const missing=adminDispatchMissing(row);
+ if(!confirm(`배차 #${id}를 관리자 확인 완료 처리할까요?${missing.length?'\n미입력: '+missing.join(', '):''}`))return;
+ adminDispatchSavingId=id;renderAdminDispatch();
+ try{
+  const {data,error}=await noticeClient().rpc('ishm_dispatch_admin_confirm_v31',{p_dispatch_id:Number(id)});
+  if(error)throw error;
+  if(data!==true)throw Error('확인 처리 결과를 확인할 수 없습니다.');
+  toast('배차 확인 완료');
+ }catch(e){toast('확인 처리 실패: '+(e.message||e));}
+ finally{adminDispatchSavingId=null;await loadAdminDispatch();}
 }
 function renderAdminDispatch(){
  const area=document.getElementById('page-dispatch');if(!area)return;
- area.innerHTML=`<div class="card"><div class="detail-top"><h2>일대 배차 조회</h2><button onclick="loadAdminDispatch()">새로고침</button></div><p class="small">기사님이 등록한 최근 500건 · 등록자 이름은 로그인 계정 기준 · 사진 인식 결과는 기사님이 확인 후 제출합니다.</p>${adminDispatchBusy?'<p>조회 중...</p>':''}${adminDispatchError?`<p class="danger-text">조회 오류: ${escapeHtml(adminDispatchError)} (v24 SQL 실행 및 관리자 로그인 확인)</p>`:''}<div class="table-wrap"><table><thead><tr><th>작업일자</th><th>근무시간</th><th>장비종류</th><th>차량번호</th><th>신청부서</th><th>작업내용</th><th>등록 기사님</th><th>등록 방식</th></tr></thead><tbody>${adminDispatchRows.map(x=>`<tr><td>${escapeHtml(x.work_date||'')}</td><td>${escapeHtml(String(x.start_time||'').slice(0,5))} ~ ${escapeHtml(String(x.end_time||'').slice(0,5))}</td><td>${escapeHtml(x.equipment_type||'')}</td><td>${escapeHtml(x.vehicle_number||'')}</td><td style="white-space:normal;min-width:140px">${escapeHtml(x.request_department||'')}</td><td style="white-space:pre-wrap;min-width:260px;text-align:left;overflow-wrap:anywhere">${escapeHtml(x.work_description||'')}</td><td>${escapeHtml(x.worker_name||x.worker_id)}</td><td>${x.source_type==='image'?'사진':'텍스트'}</td></tr>`).join('')||'<tr><td colspan="8">등록된 배차가 없습니다.</td></tr>'}</tbody></table></div></div>`;
+ const pending=adminDispatchRows.filter(x=>!adminDispatchConfirmed(x));
+ const red=adminDispatchRows.filter(x=>!adminDispatchConfirmed(x)&&adminDispatchMissing(x).length);
+ area.innerHTML=`<div class="card"><div class="detail-top"><h2>🚚 일대 배차 관리</h2><button onclick="loadAdminDispatch()" ${adminDispatchBusy?'disabled':''}>새로고침</button></div>
+ <p class="small">기사님이 등록한 최근 500건 · 미입력 항목은 빨간색 표시 · 관리자 확인 후에는 일반 표시 · 기사님 수정 시 다시 확인 필요</p>
+ <p><b>전체 ${adminDispatchRows.length}건</b> · 확인 대기 ${pending.length}건 · 미입력 ${red.length}건</p>
+ ${adminDispatchBusy?'<p>조회 중...</p>':''}${adminDispatchError?`<p class="danger-text">조회 오류: ${escapeHtml(adminDispatchError)} · v31 SQL과 공지사항 관리자 로그인을 확인하세요.</p><button onclick="showPage('notices')">관리자 로그인 이동</button>`:''}
+ <div class="table-wrap"><table><thead><tr><th>상태</th><th>작업일자</th><th>근무시간</th><th>장비종류</th><th>차량번호</th><th>신청부서</th><th>작업내용</th><th>등록 기사님</th><th>등록 방식</th><th>관리자 확인</th></tr></thead><tbody>
+ ${adminDispatchRows.map(x=>{
+  const missing=adminDispatchMissing(x),confirmed=adminDispatchConfirmed(x),flag=!confirmed&&missing.length;
+  const cell=(k,html)=>`<td class="${flag&&missing.includes(dispatchFields.find(f=>f[0]===k)?.[1])?'danger-text':''}" style="white-space:normal;overflow-wrap:anywhere;min-width:95px">${html||'<b>미입력</b>'}</td>`;
+  return `<tr style="${flag?'background:#fff1f2;':''}"><td><span class="badge ${confirmed?'ok':flag?'due':'soon'}">${confirmed?'✓ 확인 완료':flag?'● 미입력':'확인 대기'}</span>${flag?`<div class="mini danger-text">${escapeHtml(missing.join(', '))}</div>`:''}</td>
+  ${cell('work_date',escapeHtml(x.work_date||''))}
+  <td class="${flag&&(missing.includes('시작 시간')||missing.includes('종료 시간'))?'danger-text':''}">${escapeHtml(String(x.start_time||'').slice(0,5)||'미입력')} ~ ${escapeHtml(String(x.end_time||'').slice(0,5)||'미입력')}</td>
+  ${cell('equipment_type',escapeHtml(x.equipment_type||''))}${cell('vehicle_number',escapeHtml(x.vehicle_number||''))}${cell('request_department',escapeHtml(x.request_department||''))}
+  <td class="${flag&&missing.includes('작업내용')?'danger-text':''}" style="white-space:pre-wrap;min-width:200px;text-align:left;overflow-wrap:anywhere">${escapeHtml(x.work_description||'미입력')}</td>
+  <td>${escapeHtml(x.worker_name||x.worker_id)}</td><td>${x.source_type==='image'?'사진':'텍스트'}</td>
+  <td>${confirmed?`<span class="ok-text">확인 완료</span><div class="mini">${escapeHtml(formatDateTime(x.admin_confirmed_at))}</div>`:`<button class="green" ${adminDispatchSavingId!==null?'disabled':''} onclick="adminDispatchConfirm(${Number(x.id)})">${adminDispatchSavingId===Number(x.id)?'처리 중...':'확인 완료'}</button>`}</td></tr>`;
+ }).join('')||'<tr><td colspan="10">등록된 배차가 없습니다.</td></tr>'}</tbody></table></div></div>`;
 }
 
 function val(id){ return document.getElementById(id)?.value?.trim() ?? ""; }
