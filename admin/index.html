@@ -3578,6 +3578,7 @@ function bindDraftInputs(){
 // ===== 공지사항 관리자 모듈 (기존 ISHM 기능과 분리) =====
 let noticeAdminClient=null, noticeAdminUser=null, noticeItems=[], noticeReads=[];
 let noticeEditingId=null, noticeWorkerLoadError=false;
+let noticeTargetWorkers=[]; // 공지 대상자 목록: 기사님 전체 상태와 분리
 function noticeClient(){
  if(!noticeAdminClient) noticeAdminClient=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{storageKey:'ishm-notice-admin-auth-v1',autoRefreshToken:true,persistSession:true,detectSessionInUrl:false}});
  return noticeAdminClient;
@@ -3604,20 +3605,20 @@ async function loadNotices(){
  if(w.error){
    console.error('공지 대상 기사님 조회 실패',w.error);
    noticeWorkerLoadError=true;
-   state.workers=[];
+   noticeTargetWorkers=[];
    toast('기사님 명단 조회 실패: '+w.error.message);
  } else {
    // 공지사항 대상 선택에는 id/name만 사용합니다. 기존 기사님 데이터는 변경하지 않습니다.
    noticeWorkerLoadError=false;
-   state.workers=w.data||[];
+   noticeTargetWorkers=w.data||[];
  }
  if(n.error||r.error){toast('공지사항 조회 오류: '+(n.error||r.error).message);renderNotices();return;}
  noticeItems=n.data||[];noticeReads=r.data||[];renderNotices();
 }
 function noticeTargets(mode){
- if(mode==='전체') return state.workers.map(w=>Number(w.id));
+ if(mode==='전체') return noticeTargetWorkers.map(w=>Number(w.id));
  if(mode==='개별') return [...document.querySelectorAll('input[name="notice-target-worker"]:checked')].map(x=>Number(x.value));
- return state.workers.filter(w=>String(workerProfile(w.id).employment_type||'').trim()===mode).map(w=>Number(w.id));
+ return noticeTargetWorkers.filter(w=>String(workerProfile(w.id).employment_type||'').trim()===mode).map(w=>Number(w.id));
 }
 function noticeTargetPicker(){
  const mode=val('notice-target-mode');
@@ -3657,11 +3658,11 @@ function renderNotices(){
  }
  const edit=noticeItems.find(n=>n.id===noticeEditingId);
  const mode=edit?.target_type||'전체';
- const workerChecks=state.workers.map(w=>`<label style="display:flex;align-items:center;gap:6px;margin:0"><input type="checkbox" name="notice-target-worker" value="${Number(w.id)}" style="width:auto" ${edit?.target_worker_ids?.includes(Number(w.id))?'checked':''} onchange="noticeTargetPicker()">${escapeHtml(w.name)} (${Number(w.id)})</label>`).join('');
+ const workerChecks=noticeTargetWorkers.map(w=>`<label style="display:flex;align-items:center;gap:6px;margin:0"><input type="checkbox" name="notice-target-worker" value="${Number(w.id)}" style="width:auto" ${edit?.target_worker_ids?.includes(Number(w.id))?'checked':''} onchange="noticeTargetPicker()">${escapeHtml(w.name)} (${Number(w.id)})</label>`).join('');
  const rows=noticeItems.map(n=>{
  const ids=n.target_worker_ids||[];const readIds=new Set(noticeReads.filter(r=>r.notice_id===n.id).map(r=>Number(r.worker_id)));
  const done=ids.filter(id=>readIds.has(Number(id)));const unread=ids.filter(id=>!readIds.has(Number(id)));
- const names=arr=>arr.map(id=>escapeHtml(workerNameById(id)||'#'+id)).join(', ')||'없음';
+ const names=arr=>arr.map(id=>escapeHtml(noticeTargetWorkers.find(w=>Number(w.id)===Number(id))?.name||workerNameById(id)||'#'+id)).join(', ')||'없음';
  return `<div class="card"><div class="detail-top"><h2>${escapeHtml(n.title)}</h2><span class="small">${escapeHtml(n.target_type)} · ${new Date(n.created_at).toLocaleString('ko-KR')}</span></div><p style="white-space:pre-wrap;overflow-wrap:anywhere">${escapeHtml(n.body)}</p><p><b>읽음 ${done.length}/${ids.length}명</b></p><details><summary>읽은 기사님 (${done.length}명)</summary><p class="small">${names(done)}</p></details><details><summary>미확인 기사님 (${unread.length}명)</summary><p class="small">${names(unread)}</p></details><div class="actions"><button onclick="noticeStartEdit(${n.id})">수정</button><button class="red" onclick="noticeDelete(${n.id})">삭제</button></div></div>`;
  }).join('')||'<div class="card">등록된 공지사항이 없습니다.</div>';
  el.innerHTML=`<div class="card"><div class="detail-top"><h2>공지사항 관리</h2><button onclick="noticeAdminLogout()">관리자 로그아웃</button></div><p class="small">공지 대상은 등록 시점의 기사님 ID로 확정됩니다. 수정 시 대상이 바뀌면 이전 읽음 기록은 남아 있지만 대상자 집계에는 포함되지 않습니다.</p><label>제목</label><input id="notice-title" maxlength="200" value="${escapeHtml(edit?.title||'')}"><label>내용</label><textarea id="notice-body" maxlength="20000">${escapeHtml(edit?.body||'')}</textarea><label>공지 대상</label><select id="notice-target-mode" onchange="noticeTargetPicker()">${['전체','월대','일대','개별'].map(m=>`<option value="${m}" ${m===mode?'selected':''}>${m}</option>`).join('')}</select><p id="notice-target-count" class="small"></p><div id="notice-individual-targets" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;max-height:230px;overflow:auto;margin-top:10px">${workerChecks}</div><div class="actions"><button class="primary" onclick="noticeSave()">${edit?'공지 수정 저장':'공지 등록'}</button>${edit?'<button onclick="noticeCancelEdit()">수정 취소</button>':''}<button onclick="loadNotices()">목록 새로고침</button></div></div>${rows}`;
