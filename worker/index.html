@@ -68,10 +68,48 @@ const message=(text,error=false)=>{ $('message').textContent=text; $('message').
 let client=null;
 let driverRealName="";
 let driverEmploymentType="";
+// 기기별 고정 식별값. 명시적 로그인에서만 서버의 유효 기기를 변경합니다.
+const DEVICE_KEY='ishm-worker-device-id-v1';
+let deviceCheckBusy=false;
+let displaced=false;
+function workerDeviceToken(){
+  let token=localStorage.getItem(DEVICE_KEY);
+  if(!token){token=crypto.randomUUID();localStorage.setItem(DEVICE_KEY,token);}
+  return token;
+}
+async function workerDeviceCheck(){
+  const {data,error}=await client.rpc('ishm_worker_check_device',{p_device_token:workerDeviceToken()});
+  if(error)throw error;
+  return data===true;
+}
+async function workerDisplaced(){
+  if(displaced)return;
+  displaced=true;
+  show('login');
+  // 로컬 로그아웃은 이 기기의 세션만 제거합니다. 서버 기기 등록은 건드리지 않습니다.
+  try{await client.auth.signOut({scope:'local'});}catch(e){console.warn('로컬 로그아웃 오류',e);}
+  sectionWorkerKey='';
+  alert('새로운 휴대폰에서 로그인이 감지되었습니다.\n보안을 위해 현재 기기에서 로그아웃합니다.');
+  message('다른 휴대폰에서 로그인되어 로그아웃되었습니다. 다시 로그인하려면 비밀번호를 입력해 주세요.',true);
+}
+async function workerCheckOnReturn(){
+  if(!client||deviceCheckBusy||displaced||document.hidden||$('home').classList.contains('hidden'))return;
+  deviceCheckBusy=true;
+  try{
+    if(!(await workerDeviceCheck()))await workerDisplaced();
+  }catch(e){console.warn('기기 유효성 확인 실패',e);show('login');message('로그인 상태 확인에 실패했습니다. 네트워크 연결을 확인한 뒤 다시 실행해 주세요.',true);}
+  finally{deviceCheckBusy=false;}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)workerCheckOnReturn();});
+window.addEventListener('focus',workerCheckOnReturn);
+setInterval(workerCheckOnReturn,30000);
 async function refresh(){
   if(!client)return;
   const {data:{user},error}=await client.auth.getUser();
   if(error||!user){show('login');return;}
+  try{
+    if(!(await workerDeviceCheck())){await workerDisplaced();return;}
+  }catch(e){show('login');message('기기 로그인 확인 실패: '+(e.message||e),true);return;}
   const result=await client.from('ishm_app_profiles').select('worker_id,role,active,must_change_password').eq('user_id',user.id).maybeSingle();
   if(result.error){show('login');message('계정 연결 조회 실패: '+result.error.message,true);return;}
   const profile=result.data;
@@ -104,7 +142,13 @@ async function refresh(){
 $('loginBtn').onclick=async()=>{
   if(!client){message('Supabase 연결이 설정되지 않았습니다.',true);return;}
   message('로그인 확인 중...');const {error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
-  if(error){message('로그인 실패: '+error.message,true);return;}await refresh();
+  if(error){message('로그인 실패: '+error.message,true);return;}
+  try{
+    const {error:claimError}=await client.rpc('ishm_worker_claim_device',{p_device_token:workerDeviceToken()});
+    if(claimError)throw claimError;
+    displaced=false;
+  }catch(e){await client.auth.signOut({scope:'local'});show('login');message('기기 등록 실패: '+(e.message||e),true);return;}
+  await refresh();
 };
 
 let driverNoticeWorkerId=null;
@@ -537,7 +581,7 @@ $('pushDisableBtn').onclick=async()=>{
 $('educationRefreshBtn').onclick=loadDriverEducation;
 $('tbmRefreshBtn').onclick=async()=>{if(driverTbmWorkerId)await loadDriverTbm(driverTbmWorkerId);};
 $('noticeRefreshBtn').onclick=async()=>{await refresh();};
-$('logoutBtn').onclick=async()=>{await client.auth.signOut();sectionWorkerKey='';show('login');message('로그아웃했습니다.');};
+$('logoutBtn').onclick=async()=>{await client.auth.signOut({scope:'local'});sectionWorkerKey='';show('login');message('로그아웃했습니다.');};
 if(SUPABASE_URL.startsWith('YOUR_')||SUPABASE_ANON_KEY.startsWith('YOUR_')){
   message('Supabase URL과 공개 키를 설정해야 로그인할 수 있습니다.',true);
 }else{
