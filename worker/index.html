@@ -97,7 +97,7 @@ async function workerCheckOnReturn(){
   deviceCheckBusy=true;
   try{
     if(!(await workerDeviceCheck()))await workerDisplaced();
-  }catch(e){console.warn('기기 유효성 확인 실패',e);show('login');message('로그인 상태 확인에 실패했습니다. 네트워크 연결을 확인한 뒤 다시 실행해 주세요.',true);}
+  }catch(e){console.warn('기기 유효성 확인 실패',e);message('기기 확인에 실패했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.',true);}
   finally{deviceCheckBusy=false;}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)workerCheckOnReturn();});
@@ -114,7 +114,7 @@ async function refresh(){
   if(result.error){show('login');message('계정 연결 조회 실패: '+result.error.message,true);return;}
   const profile=result.data;
   if(!profile||!profile.active||profile.role!=='worker'||profile.worker_id==null){
-    await client.auth.signOut();show('login');message('기사님 계정 연결 또는 사용 권한이 없습니다. 관리자에게 문의하세요.',true);return;
+    await client.auth.signOut({scope:'local'});show('login');message('기사님 계정 연결 또는 사용 권한이 없습니다. 관리자에게 문의하세요.',true);return;
   }
   let displayName='';
    const {data:workerProfile}=await client.rpc('ishm_dispatch_worker_profile');
@@ -141,14 +141,15 @@ async function refresh(){
 }
 $('loginBtn').onclick=async()=>{
   if(!client){message('Supabase 연결이 설정되지 않았습니다.',true);return;}
+  $('loginBtn').disabled=true;
   message('로그인 확인 중...');const {error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
-  if(error){message('로그인 실패: '+error.message,true);return;}
+  if(error){$('loginBtn').disabled=false;message('로그인 실패: '+error.message,true);return;}
   try{
     const {error:claimError}=await client.rpc('ishm_worker_claim_device',{p_device_token:workerDeviceToken()});
     if(claimError)throw claimError;
     displaced=false;
-  }catch(e){await client.auth.signOut({scope:'local'});show('login');message('기기 등록 실패: '+(e.message||e),true);return;}
-  await refresh();
+  }catch(e){await client.auth.signOut({scope:'local'});show('login');$('loginBtn').disabled=false;message('기기 등록 실패: '+(e.message||e),true);return;}
+  try{await refresh();}finally{$('loginBtn').disabled=false;}
 };
 
 let driverNoticeWorkerId=null;
@@ -541,8 +542,19 @@ async function updatePushStatus(){
  try{
   const reg=await getPushRegistration();
   const sub=await reg.pushManager.getSubscription();
-  status.textContent=sub?'이 기기에서 푸시알림이 허용되어 있습니다.':'이 기기에서 푸시알림을 아직 허용하지 않았습니다.';
-  on.classList.toggle('hidden',!!sub);off.classList.toggle('hidden',!sub);
+  let registered=false;
+  if(sub){
+   const {data:{user},error:userError}=await client.auth.getUser();
+   if(!userError&&user){
+    const {data,error}=await client.from('ishm_push_subscriptions')
+     .select('endpoint').eq('user_id',user.id).eq('endpoint',sub.endpoint).maybeSingle();
+    if(error)throw error;
+    registered=!!data;
+   }
+  }
+  status.textContent=registered?'이 기기의 푸시알림이 서버에 등록되어 있습니다.':sub?'알림 권한은 허용되어 있지만 서버 등록이 필요합니다. 아래 버튼을 눌러 다시 등록해 주세요.':'이 기기에서 푸시알림을 아직 허용하지 않았습니다.';
+  on.textContent=sub?'푸시알림 다시 등록':'푸시알림 허용';
+  on.classList.toggle('hidden',registered);off.classList.toggle('hidden',!sub);
  }catch(e){status.textContent='알림 상태 확인 실패: '+e.message;}
 }
 $('pushEnableBtn').onclick=async()=>{
