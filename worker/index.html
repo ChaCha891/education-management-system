@@ -513,7 +513,7 @@ $('pushEnableBtn').onclick=async()=>{
   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vapidToBytes(VAPID_PUBLIC_KEY)});
   const json=sub.toJSON();
   const {error}=await client.from('ishm_push_subscriptions').upsert({
-   user_id:user.id,endpoint:sub.endpoint,p256dh:json.keys.p256dh,auth_key:json.keys.auth_key,updated_at:new Date().toISOString()
+   user_id:user.id,endpoint:sub.endpoint,p256dh:json.keys.p256dh,auth_key:json.keys.auth,updated_at:new Date().toISOString()
   },{onConflict:'endpoint'});
   if(error)throw error;
   message('이 기기의 푸시알림 구독이 저장되었습니다.');
