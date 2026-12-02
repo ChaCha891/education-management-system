@@ -3716,6 +3716,49 @@ function renderNotices(){
 
 // ===== TBM 관리자 2단계: 일대/월대 공통 TBM 내용 등록 (기사님 확인/근무표 연동은 추후) =====
 let tbmContents=[],tbmEditId=null,tbmLoading=false,tbmError='';
+// TBM 자동 발송 설정: 서버 예약 작업 연결 전까지 설정값만 저장합니다.
+const TBM_SCHEDULE_KEY='tbm_push_schedule';
+let tbmSchedule={enabled:false,time:'06:00',timezone:'Asia/Seoul'};
+let tbmScheduleLoaded=false,tbmScheduleSaving=false,tbmScheduleError='';
+async function tbmLoadSchedule(){
+ if(!noticeAdminUser)return;
+ const {data,error}=await noticeClient().from('settings').select('value').eq('key',TBM_SCHEDULE_KEY).maybeSingle();
+ if(error){tbmScheduleError='설정 조회 실패: '+error.message;tbmScheduleLoaded=false;return;}
+ try{
+  const saved=data?.value?JSON.parse(data.value):{};
+  const time=typeof saved.time==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(saved.time)?saved.time:'06:00';
+  tbmSchedule={enabled:saved.enabled===true,time,timezone:'Asia/Seoul'};
+  tbmScheduleLoaded=true;tbmScheduleError='';
+ }catch(e){tbmScheduleError='저장된 알림 설정 형식이 올바르지 않습니다.';tbmScheduleLoaded=false;}
+}
+async function tbmSaveSchedule(){
+ if(tbmScheduleSaving||!tbmScheduleLoaded||!noticeAdminUser)return;
+ const enabled=document.getElementById('tbm-schedule-enabled')?.checked===true;
+ const time=val('tbm-schedule-time');
+ if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))return toast('올바른 발송 시간을 입력하세요.');
+ tbmScheduleSaving=true;
+ const btn=document.getElementById('tbm-schedule-save');if(btn){btn.disabled=true;btn.textContent='저장 중...';}
+ const next={enabled,time,timezone:'Asia/Seoul'};
+ try{
+  // 인증된 관리자 세션 사용. 실제 권한 강제는 Supabase RLS에서 별도로 검증해야 합니다.
+  const {error}=await noticeClient().from('settings').upsert({key:TBM_SCHEDULE_KEY,value:JSON.stringify(next)},{onConflict:'key'});
+  if(error)throw error;
+  tbmSchedule=next;tbmScheduleError='';
+  toast('TBM 알림 시간 설정 저장 완료 (자동 발송 연결 전)');
+ }catch(e){tbmScheduleError='설정 저장 실패: '+(e.message||e);toast(tbmScheduleError);}
+ finally{tbmScheduleSaving=false;renderTbm();}
+}
+function tbmScheduleHtml(){
+ return `<div class="card"><h2>⏰ TBM 자동 알림 시간 설정</h2>
+ <p class="small">한국 시간(KST) 기준으로 발송 시간을 저장합니다. 현재는 <b>설정 화면 및 저장 기능만 구현</b>된 상태이며, 서버의 자동 발송 예약은 다음 단계에서 연결해야 합니다.</p>
+ ${tbmScheduleError?`<p class="danger-text">${escapeHtml(tbmScheduleError)}</p>`:''}
+ <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="tbm-schedule-enabled" style="width:auto" ${tbmSchedule.enabled?'checked':''} ${!tbmScheduleLoaded?'disabled':''}>자동 발송 사용</label>
+ <div class="form-row"><div><label for="tbm-schedule-time">매일 발송 시간 (한국 시간)</label><input type="time" id="tbm-schedule-time" value="${escapeHtml(tbmSchedule.time)}" ${!tbmScheduleLoaded?'disabled':''}></div></div>
+ <p class="small">발송 대상: 일대는 매일, 월대는 근무표상 근무일만 (기존 서버 대상 판정 유지)</p>
+ <div class="actions"><button class="primary" id="tbm-schedule-save" onclick="tbmSaveSchedule()" ${!tbmScheduleLoaded||tbmScheduleSaving?'disabled':''}>${tbmScheduleSaving?'저장 중...':'설정 저장'}</button></div>
+ <p class="small">${tbmScheduleLoaded?'설정값 로드 완료 · 서버 자동 발송 연결 대기':'설정을 불러오지 못했거나 아직 확인 중입니다.'}</p></div>`;
+}
+
 let tbmReportDate=todayStr(),tbmReportType='전체',tbmReportWorkers=[],tbmReportProfiles={},tbmReportDaily=[],tbmReportShifts=[],tbmReportError='',tbmReportLoading=false;
 async function tbmLoadReport(){
  if(!noticeAdminUser)return;
@@ -3783,7 +3826,8 @@ async function tbmLoad(){
  tbmLoading=false;
  if(error){tbmError='TBM 조회 오류: '+error.message;tbmContents=[];}
  else {tbmContents=data||[];tbmError='';}
- await tbmLoadReport();
+ await Promise.all([tbmLoadReport(),tbmLoadSchedule()]);
+ renderTbm();
 }
 async function tbmLogin(){
  const email=val('tbm-admin-email'),password=document.getElementById('tbm-admin-password')?.value||'';
@@ -3826,7 +3870,7 @@ function renderTbm(){
  }
  const edit=tbmContents.find(x=>Number(x.id)===Number(tbmEditId));
  const rows=tbmContents.map(x=>`<div class="card"><div class="detail-top"><h2>${escapeHtml(x.title)}</h2><span class="small">${escapeHtml(x.employment_type)} · ${x.active?'사용 중':'비활성'} · ${new Date(x.created_at).toLocaleDateString('ko-KR')}</span></div><p style="white-space:pre-wrap;overflow-wrap:anywhere">${escapeHtml(x.body)}</p><div class="actions"><button onclick="tbmEdit(${Number(x.id)})">수정</button><button onclick="tbmSetActive(${Number(x.id)},${!x.active})">${x.active?'비활성화':'다시 사용'}</button></div></div>`).join('')||'<div class="card">등록된 TBM 내용이 없습니다.</div>';
- el.innerHTML=tbmReportHtml()+`<div class="card"><div class="detail-top"><h2>TBM 내용 관리</h2><button onclick="tbmLoad()">목록 새로고침</button></div><p class="small">2단계에서는 일대·월대 공통 TBM 내용을 저장합니다. 아직 기사님에게 날짜별 TBM이 배정되거나 알림이 발송되지는 않습니다.</p>${tbmError?`<p class="small" style="color:#c2410c">${escapeHtml(tbmError)}</p>`:''}<label for="tbm-type">대상 구분</label><select id="tbm-type"><option value="일대" ${edit?.employment_type==='일대'?'selected':''}>일대</option><option value="월대" ${edit?.employment_type==='월대'?'selected':''}>월대</option></select><label for="tbm-title">TBM 제목</label><input id="tbm-title" maxlength="200" value="${escapeHtml(edit?.title||'')}" placeholder="예: 금일 작업 전 안전 TBM"><label for="tbm-body">TBM 내용</label><textarea id="tbm-body" maxlength="20000" placeholder="안전 확인 사항을 입력하세요.">${escapeHtml(edit?.body||'')}</textarea><div class="actions"><button class="primary" onclick="tbmSave()">${edit?'수정 저장':'TBM 내용 등록'}</button>${edit?'<button onclick="tbmCancel()">수정 취소</button>':''}</div></div><h2>등록된 TBM 내용 (${tbmContents.length})</h2>${tbmLoading?'<div class="card">불러오는 중...</div>':rows}`;
+ el.innerHTML=tbmScheduleHtml()+tbmReportHtml()+`<div class="card"><div class="detail-top"><h2>TBM 내용 관리</h2><button onclick="tbmLoad()">목록 새로고침</button></div><p class="small">일대·월대 TBM 내용을 관리합니다. 자동 알림 발송 시간은 위 설정에서 관리합니다.</p>${tbmError?`<p class="small" style="color:#c2410c">${escapeHtml(tbmError)}</p>`:''}<label for="tbm-type">대상 구분</label><select id="tbm-type"><option value="일대" ${edit?.employment_type==='일대'?'selected':''}>일대</option><option value="월대" ${edit?.employment_type==='월대'?'selected':''}>월대</option></select><label for="tbm-title">TBM 제목</label><input id="tbm-title" maxlength="200" value="${escapeHtml(edit?.title||'')}" placeholder="예: 금일 작업 전 안전 TBM"><label for="tbm-body">TBM 내용</label><textarea id="tbm-body" maxlength="20000" placeholder="안전 확인 사항을 입력하세요.">${escapeHtml(edit?.body||'')}</textarea><div class="actions"><button class="primary" onclick="tbmSave()">${edit?'수정 저장':'TBM 내용 등록'}</button>${edit?'<button onclick="tbmCancel()">수정 취소</button>':''}</div></div><h2>등록된 TBM 내용 (${tbmContents.length})</h2>${tbmLoading?'<div class="card">불러오는 중...</div>':rows}`;
 }
 
 
