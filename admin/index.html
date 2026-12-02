@@ -3865,6 +3865,19 @@ async function tbmSetActive(id,active){
  if(error)return toast('상태 변경 실패: '+error.message);
  toast('TBM 상태 변경 완료');await tbmLoad();
 }
+async function tbmDelete(id){
+ if(!noticeAdminUser)return toast('관리자 로그인이 필요합니다.');
+ const row=tbmContents.find(x=>Number(x.id)===Number(id));
+ if(!row)return toast('삭제할 TBM을 찾을 수 없습니다.');
+ if(!confirm(`'${row.title}' TBM을 영구 삭제할까요?\n삭제한 TBM 내용은 복구할 수 없습니다.\n이미 발송된 푸시 알림이나 기사님 확인 기록은 삭제되지 않습니다.`))return;
+ const c=noticeClient();
+ const {data,error}=await c.from('ishm_tbm_contents').delete().eq('id',row.id).select('id');
+ if(error)return toast('TBM 삭제 실패: '+error.message);
+ if(!data||data.length!==1)return toast('삭제되지 않았습니다. 관리자 삭제 권한(RLS)을 확인하세요.');
+ if(Number(tbmEditId)===Number(row.id))tbmEditId=null;
+ toast('TBM 내용 영구 삭제 완료');
+ await tbmLoad();
+}
 function renderTbm(){
  const el=document.getElementById('page-tbm');if(!el)return;
  if(!noticeAdminUser){
@@ -3872,7 +3885,7 @@ function renderTbm(){
   return;
  }
  const edit=tbmContents.find(x=>Number(x.id)===Number(tbmEditId));
- const rows=tbmContents.map(x=>`<div class="card"><div class="detail-top"><h2>${escapeHtml(x.title)}</h2><span class="small">${escapeHtml(x.employment_type)} · ${x.active?'사용 중':'비활성'} · ${new Date(x.created_at).toLocaleDateString('ko-KR')}</span></div><p style="white-space:pre-wrap;overflow-wrap:anywhere">${escapeHtml(x.body)}</p><div class="actions"><button onclick="tbmEdit(${Number(x.id)})">수정</button><button onclick="tbmSetActive(${Number(x.id)},${!x.active})">${x.active?'비활성화':'다시 사용'}</button></div></div>`).join('')||'<div class="card">등록된 TBM 내용이 없습니다.</div>';
+ const rows=tbmContents.map(x=>`<div class="card"><div class="detail-top"><h2>${escapeHtml(x.title)}</h2><span class="small">${escapeHtml(x.employment_type)} · ${x.active?'사용 중':'비활성'} · ${new Date(x.created_at).toLocaleDateString('ko-KR')}</span></div><p style="white-space:pre-wrap;overflow-wrap:anywhere">${escapeHtml(x.body)}</p><div class="actions"><button onclick="tbmEdit(${Number(x.id)})">수정</button><button onclick="tbmSetActive(${Number(x.id)},${!x.active})">${x.active?'비활성화':'다시 사용'}</button><button class="red" onclick="tbmDelete(${Number(x.id)})">삭제</button></div></div>`).join('')||'<div class="card">등록된 TBM 내용이 없습니다.</div>';
  el.innerHTML=tbmScheduleHtml()+tbmReportHtml()+`<div class="card"><div class="detail-top"><h2>TBM 내용 관리</h2><button onclick="tbmLoad()">목록 새로고침</button></div><p class="small">일대·월대 TBM 내용을 관리합니다. 자동 알림 발송 시간은 위 설정에서 관리합니다.</p>${tbmError?`<p class="small" style="color:#c2410c">${escapeHtml(tbmError)}</p>`:''}<label for="tbm-type">대상 구분</label><select id="tbm-type"><option value="일대" ${edit?.employment_type==='일대'?'selected':''}>일대</option><option value="월대" ${edit?.employment_type==='월대'?'selected':''}>월대</option></select><label for="tbm-title">TBM 제목</label><input id="tbm-title" maxlength="200" value="${escapeHtml(edit?.title||'')}" placeholder="예: 금일 작업 전 안전 TBM"><label for="tbm-body">TBM 내용</label><textarea id="tbm-body" maxlength="20000" placeholder="안전 확인 사항을 입력하세요.">${escapeHtml(edit?.body||'')}</textarea><div class="actions"><button class="primary" onclick="tbmSave()">${edit?'수정 저장':'TBM 내용 등록'}</button>${edit?'<button onclick="tbmCancel()">수정 취소</button>':''}</div></div><h2>등록된 TBM 내용 (${tbmContents.length})</h2>${tbmLoading?'<div class="card">불러오는 중...</div>':rows}`;
 }
 
