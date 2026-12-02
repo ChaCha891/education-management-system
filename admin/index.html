@@ -3716,20 +3716,21 @@ function renderNotices(){
 
 // ===== TBM 관리자 2단계: 일대/월대 공통 TBM 내용 등록 (기사님 확인/근무표 연동은 추후) =====
 let tbmContents=[],tbmEditId=null,tbmLoading=false,tbmError='';
-// TBM 자동 발송 설정: 서버 예약 작업 연결 전까지 설정값만 저장합니다.
-const TBM_SCHEDULE_KEY='tbm_push_schedule';
+// TBM 자동 발송 설정은 관리자 전용 RLS 테이블에서 읽고 저장합니다.
+const TBM_SCHEDULE_TABLE='ishm_tbm_push_schedule';
 let tbmSchedule={enabled:false,time:'06:00',timezone:'Asia/Seoul'};
 let tbmScheduleLoaded=false,tbmScheduleSaving=false,tbmScheduleError='';
 async function tbmLoadSchedule(){
  if(!noticeAdminUser)return;
- const {data,error}=await noticeClient().from('settings').select('value').eq('key',TBM_SCHEDULE_KEY).maybeSingle();
+ const {data,error}=await noticeClient().from(TBM_SCHEDULE_TABLE).select('enabled,send_time').eq('id',1).maybeSingle();
  if(error){tbmScheduleError='설정 조회 실패: '+error.message;tbmScheduleLoaded=false;return;}
- try{
-  const saved=data?.value?JSON.parse(data.value):{};
-  const time=typeof saved.time==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(saved.time)?saved.time:'06:00';
-  tbmSchedule={enabled:saved.enabled===true,time,timezone:'Asia/Seoul'};
-  tbmScheduleLoaded=true;tbmScheduleError='';
- }catch(e){tbmScheduleError='저장된 알림 설정 형식이 올바르지 않습니다.';tbmScheduleLoaded=false;}
+ if(!data){tbmScheduleError='TBM 설정 행이 없습니다. SQL 초기화 결과를 확인하세요.';tbmScheduleLoaded=false;return;}
+ const time=String(data.send_time||'06:00').slice(0,5);
+ if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)){
+  tbmScheduleError='저장된 발송 시간 형식이 올바르지 않습니다.';tbmScheduleLoaded=false;return;
+ }
+ tbmSchedule={enabled:data.enabled===true,time,timezone:'Asia/Seoul'};
+ tbmScheduleLoaded=true;tbmScheduleError='';
 }
 async function tbmSaveSchedule(){
  if(tbmScheduleSaving||!tbmScheduleLoaded||!noticeAdminUser)return;
@@ -3738,12 +3739,14 @@ async function tbmSaveSchedule(){
  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))return toast('올바른 발송 시간을 입력하세요.');
  tbmScheduleSaving=true;
  const btn=document.getElementById('tbm-schedule-save');if(btn){btn.disabled=true;btn.textContent='저장 중...';}
- const next={enabled,time,timezone:'Asia/Seoul'};
  try{
-  // 인증된 관리자 세션 사용. 실제 권한 강제는 Supabase RLS에서 별도로 검증해야 합니다.
-  const {error}=await noticeClient().from('settings').upsert({key:TBM_SCHEDULE_KEY,value:JSON.stringify(next)},{onConflict:'key'});
+  const {data,error}=await noticeClient().from(TBM_SCHEDULE_TABLE)
+   .update({enabled,send_time:time,updated_at:new Date().toISOString()})
+   .eq('id',1).select('id,enabled,send_time').maybeSingle();
   if(error)throw error;
-  tbmSchedule=next;tbmScheduleError='';
+  if(!data)throw new Error('저장된 행이 없습니다. 관리자 권한과 RLS 정책을 확인하세요.');
+  tbmSchedule={enabled:data.enabled===true,time:String(data.send_time).slice(0,5),timezone:'Asia/Seoul'};
+  tbmScheduleError='';
   toast('TBM 알림 시간 설정 저장 완료 (자동 발송 연결 전)');
  }catch(e){tbmScheduleError='설정 저장 실패: '+(e.message||e);toast(tbmScheduleError);}
  finally{tbmScheduleSaving=false;renderTbm();}
