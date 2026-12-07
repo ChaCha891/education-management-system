@@ -152,7 +152,7 @@
     <div class="nav" id="main-nav" onclick="event.stopPropagation()">
       <button onclick="showPage('overview')" id="nav-overview">통합 요약</button>
       <button onclick="showPage('mobile')" id="nav-mobile">현장 모바일</button>
-       <button onclick="showPage('dispatch')" id="nav-dispatch">일대 배차</button>
+
       <button onclick="showPage('dashboard')" id="nav-dashboard">PC 대시보드</button>
       <button onclick="showPage('calendar')" id="nav-calendar">캘린더</button>
       <button onclick="showPage('workers')" id="nav-workers">기사님</button>
@@ -163,11 +163,7 @@
       <button onclick="showPage('memo')" id="nav-memo">메모</button>
       <button onclick="showPage('worklog')" id="nav-worklog">업무일지</button>
       <button onclick="showPage('special')" id="nav-special">특별업무</button>
-       <button onclick="showPage('notices')" id="nav-notices">공지사항</button>
-      <button onclick="showPage('tbm')" id="nav-tbm">TBM 관리</button>
-      <button onclick="showPage('listening')" id="nav-listening">근로자 청취조사</button>
-       <button onclick="showPage('evaluations')" id="nav-evaluations">교육평가</button>
-       
+
       <button onclick="showPage('settings')" id="nav-settings">설정</button>
     </div>
   </div>
@@ -192,11 +188,7 @@
     <section id="page-memo" class="page hidden"></section>
     <section id="page-worklog" class="page hidden"></section>
     <section id="page-special" class="page hidden"></section>
-    <section id="page-notices" class="page hidden"></section>
-    <section id="page-tbm" class="page hidden"></section>
-    <section id="page-listening" class="page hidden"></section>
-    <section id="page-evaluations" class="page hidden"></section>
-    <section id="page-dispatch" class="page hidden"></section>
+
     <section id="page-settings" class="page hidden"></section>
   </div>
 
@@ -810,6 +802,7 @@ function closeMenu() {
 }
 
 function showPage(page) {
+  if (["notices","tbm","listening","evaluations","dispatch"].includes(page)) page="overview";
   closeMenu();
   if(!document.getElementById(`page-${page}`)) page="mobile";
   currentPage = page;
@@ -819,7 +812,6 @@ function showPage(page) {
   document.getElementById(`nav-${page}`)?.classList.add("active");
   renderCurrent();
   renderQuickNav();
-  if(page==="dispatch")loadAdminDispatch();
 }
 
 function normalizeSearchText(v){ return String(v || "").toLowerCase().replace(/\s+/g, "").trim(); }
@@ -1358,7 +1350,7 @@ function startTodayAutoUpdater() {
 
 
 // v25: 기존 탭을 그대로 사용하며 새 통합 요약 화면과 빠른 이동만 추가합니다.
-const ishmQuickPages=[['overview','🏠 통합 요약'],['mobile','📱 현장 모바일'],['dispatch','🚚 일대 배차'],['dashboard','📊 PC 대시보드'],['calendar','📅 캘린더'],['workers','👷 기사님'],['incidents','⚠️ 지적·사고'],['history','🎓 교육현황'],['equipment','🚜 장비관리'],['worklog','📝 업무일지'],['special','📋 특별업무'],['notices','📢 공지사항'],['tbm','🦺 TBM'],['listening','💬 청취조사'],['evaluations','📄 교육평가'],['memo','📌 메모'],['retention','🗄️ 보관관리'],['settings','⚙️ 설정']];
+const ishmQuickPages=[['overview','🏠 통합 요약'],['mobile','📱 현장 모바일'],['dashboard','📊 PC 대시보드'],['calendar','📅 캘린더'],['workers','👷 기사님'],['incidents','⚠️ 지적·사고'],['history','🎓 교육현황'],['equipment','🚜 장비관리'],['worklog','📝 업무일지'],['special','📋 특별업무'],['memo','📌 메모'],['retention','🗄️ 보관관리'],['settings','⚙️ 설정']];
 function toggleQuickNav(force){
  const panel=document.getElementById('ishm-quick-panel');const btn=document.getElementById('ishm-quick-toggle');if(!panel)return;
  const open=typeof force==='boolean'?force:panel.classList.contains('hidden');
@@ -1371,24 +1363,16 @@ function renderQuickNav(){
 function renderOverview(){
  const area=document.getElementById('page-overview');if(!area)return;
  const st=dashboardStats();
- const tasks=specialTasks();const taskItems=tasks.flatMap(t=>Array.isArray(t.items)?t.items:[]);
- const taskDone=taskItems.filter(x=>x.confirmed===true||x.completed===true||x.done===true).length;
- const exams=Array.isArray(evalData?.exams)?evalData.exams:[];
- const attempts=Array.isArray(evalData?.attempts)?evalData.attempts:[];
- const today=todayStr();const dispatch=adminDispatchRows.filter(x=>String(x.work_date||x.workDate||'').slice(0,10)===today);
+ const tasks=specialTasks();
  const tiles=[
  ['workers','👷 등록 기사님',`${state.workers.length}명`,'기사님 명단 확인'],
  ['history','🎓 교육 기한초과',`${st.overdue}건`,'교육현황에서 확인'],
  ['mobile','⏰ 교육 임박',`${st.soon}건`,'14일 이내 교육 · 현장 모바일로 이동'],
  ['special','📋 특별업무',`${tasks.length}건`,'등록된 특별업무 · 진행 현황 확인'],
- ['evaluations','📄 교육평가',`${exams.length}개`,'관리자 로그인 후 조회된 평가 기준'],
- ['dispatch','🚚 오늘 일대 배차',adminDispatchError?'조회 오류':`${dispatch.length}건`,'관리자 조회 데이터 기준 · 새로고침 가능'],
- ['tbm','🦺 TBM 관리','바로가기','TBM 등록 및 확인 현황'],
- ['notices','📢 공지사항','바로가기','공지 및 읽음 현황'],
  ['worklog','📝 업무일지','바로가기','오늘 업무일지 확인'],
  ['equipment','🚜 등록 장비',`${state.equipment.length}대`,'장비관리로 이동']
  ];
- area.innerHTML=`<div class="card"><div class="detail-top"><div><h2>🏠 ISHM 통합 요약</h2><p class="small">중요 현황을 한눈에 확인하고 항목을 누르면 해당 탭으로 이동합니다.</p></div><div class="actions"><button onclick="loadAll();loadAdminDispatch()">현황 새로고침</button><button onclick="toggleQuickNav(true)">전체 메뉴</button></div></div></div><div class="overview-grid">${tiles.map(([page,title,value,note])=>`<button type="button" class="overview-tile" onclick="showPage('${page}')"><strong>${title}</strong><span class="overview-number">${escapeHtml(value)}</span><small>${note}</small></button>`).join('')}</div><div class="card" style="margin-top:14px"><h2>오늘의 우선 확인</h2><p>교육 기한초과 <b>${st.overdue}건</b> · 14일 이내 임박 <b>${st.soon}건</b> · 특별업무 <b>${tasks.length}건</b></p><p class="small">교육 건수는 기존 PC 대시보드와 동일한 기준입니다. 교육평가·배차는 마지막 조회 데이터 기준이며 로그인 및 새로고침 상태에 따라 달라질 수 있습니다.</p><div class="actions"><button class="primary" onclick="showPage('mobile')">현장 모바일 보기</button><button onclick="showPage('dashboard')">PC 대시보드 보기</button></div></div>`;
+ area.innerHTML=`<div class="card"><div class="detail-top"><div><h2>🏠 ISHM 통합 요약</h2><p class="small">중요 현황을 한눈에 확인하고 항목을 누르면 해당 탭으로 이동합니다.</p></div><div class="actions"><button onclick="loadAll()">현황 새로고침</button><button onclick="toggleQuickNav(true)">전체 메뉴</button></div></div></div><div class="overview-grid">${tiles.map(([page,title,value,note])=>`<button type="button" class="overview-tile" onclick="showPage('${page}')"><strong>${title}</strong><span class="overview-number">${escapeHtml(value)}</span><small>${note}</small></button>`).join('')}</div><div class="card" style="margin-top:14px"><h2>오늘의 우선 확인</h2><p>교육 기한초과 <b>${st.overdue}건</b> · 14일 이내 임박 <b>${st.soon}건</b> · 특별업무 <b>${tasks.length}건</b></p><p class="small">교육 건수는 기존 PC 대시보드와 동일한 기준입니다.</p><div class="actions"><button class="primary" onclick="showPage('mobile')">현장 모바일 보기</button><button onclick="showPage('dashboard')">PC 대시보드 보기</button></div></div>`;
 }
 
 function renderCurrent() {
@@ -1404,11 +1388,6 @@ function renderCurrent() {
   if (currentPage === "memo") renderMemo();
   if (currentPage === "worklog") renderWorklog();
   if (currentPage === "special") renderSpecialTasks();
-  if (currentPage === "notices") renderNotices();
-  if (currentPage === "tbm") renderTbm();
-  if (currentPage === "listening") renderListening();
-  if (currentPage === "evaluations") renderEvaluations();
-  if (currentPage === "dispatch") renderAdminDispatch();
   if (currentPage === "settings") renderSettings();
   bindAutoFormatInputs();
   bindDraftInputs();
