@@ -1531,9 +1531,11 @@ function analyzeEducationPlan(){
   const completedIds=new Set(completed.map(w=>String(w.id)));
   const pending=targets.filter(w=>!completedIds.has(String(w.id)));
   const pendingIds=new Set(pending.map(w=>String(w.id)));
+  // 일대 기사님은 근무표에 배정하지 않더라도 교육 추천 시 매일 출근으로 계산합니다.
+  const dailyWorkerIds=new Set(pending.filter(w=>String(workerProfile(w.id).employment_type||"").trim()==="일대").map(w=>String(w.id)));
   const candidates=[];
   for(let dateText=d.start_date;dateText<=d.end_date;dateText=addDaysText(dateText,1)){
-    const ids=dayShiftWorkerIds(dateText).filter(id=>pendingIds.has(String(id)));
+    const ids=[...new Set([...dayShiftWorkerIds(dateText),...dailyWorkerIds])].filter(id=>pendingIds.has(String(id)));
     if(ids.length) candidates.push({date:dateText,ids:[...new Set(ids.map(String))]});
   }
   const remaining=new Set([...pendingIds]);
@@ -1575,14 +1577,14 @@ function educationPlanResultHtml(){
   const rows=r.recommendations.map((item,idx)=>{
     const names=educationPlanWorkerNames(item.worker_ids);
     return `<div class="education-plan-row"><div><b>${idx+1}순위 · ${escapeHtml(shortDateWithDay(item.date))}</b><div class="education-plan-names small">새로 교육 가능: ${escapeHtml(names.join(", ")||"-")}</div></div><div><span class="badge info">${names.length}명</span> <button onclick="goEducationPlanDate('${item.date}')">달력 보기</button></div></div>`;
-  }).join("")||`<p class="small danger-text">조회 기간 안에 미이수자가 주간 근무하는 날짜가 없습니다.</p>`;
+  }).join("")||`<p class="small danger-text">조회 기간 안에 교육 가능한 미이수자가 없습니다.</p>`;
   const uncovered=educationPlanWorkerNames(r.uncovered_ids);
-  return `<div class="education-plan-stats"><div class="education-plan-stat"><b>${r.target_count}</b><span class="small">전체 대상</span></div><div class="education-plan-stat"><b>${r.completed_count}</b><span class="small">이미 이수</span></div><div class="education-plan-stat"><b>${covered}</b><span class="small">추천일 교육 가능</span></div><div class="education-plan-stat"><b>${uncovered.length}</b><span class="small">기간 내 교육 불가</span></div></div><div class="education-plan-list">${rows}</div>${uncovered.length?`<div class="assignment-item" style="margin-top:10px"><b>기간 안에 주간 출근이 없는 미이수자</b><p class="small" style="white-space:normal">${escapeHtml(uncovered.join(", "))}</p></div>`:""}`;
+  return `<div class="education-plan-stats"><div class="education-plan-stat"><b>${r.target_count}</b><span class="small">전체 대상</span></div><div class="education-plan-stat"><b>${r.completed_count}</b><span class="small">이미 이수</span></div><div class="education-plan-stat"><b>${covered}</b><span class="small">추천일 교육 가능</span></div><div class="education-plan-stat"><b>${uncovered.length}</b><span class="small">기간 내 교육 불가</span></div></div><div class="education-plan-list">${rows}</div>${uncovered.length?`<div class="assignment-item" style="margin-top:10px"><b>기간 안에 교육 가능한 출근일이 없는 미이수자</b><p class="small" style="white-space:normal">${escapeHtml(uncovered.join(", "))}</p></div>`:""}`;
 }
 function educationPlannerHtml(){
   if(!educationPlannerOpen) return "";
   const options=educationTypeNames().map(name=>`<option value="${escapeHtml(name)}" ${name===educationPlanDraft.education_name?"selected":""}>${escapeHtml(name)}</option>`).join("");
-  return `<div class="card education-plan-card"><div class="detail-top"><div><h2>교육 최적일 추천</h2><p class="small">주간 근무자만 분석하고, 추천일마다 이미 포함된 사람을 제외해 다음 날짜를 계산합니다.</p></div><div class="actions" style="margin-top:0"><button onclick="closeEducationPlanner()">접기</button><button class="red" onclick="clearEducationPlan()">추천 지우기</button></div></div><div class="form-row"><div><label>교육</label><select id="education-plan-name">${options}</select></div><div><label>대상 그룹</label><select id="education-plan-target">${["전체","월대","일대","로더","굴착기"].map(x=>`<option value="${x}" ${x===educationPlanDraft.target_mode?"selected":""}>${x}</option>`).join("")}</select></div><div><label>이수자 처리</label><select id="education-plan-completion"><option value="pending" ${educationPlanDraft.completion_mode==="pending"?"selected":""}>현재 미이수자만</option><option value="all" ${educationPlanDraft.completion_mode==="all"?"selected":""}>기존 이력 무시·전원</option></select></div><div><label>조회 기간</label><div style="display:flex;gap:6px"><input id="education-plan-start" data-format="date" value="${escapeHtml(educationPlanDraft.start_date)}"><input id="education-plan-end" data-format="date" value="${escapeHtml(educationPlanDraft.end_date)}"></div></div></div><div class="actions"><button class="primary" onclick="analyzeEducationPlan()">추천 날짜 계산</button></div>${educationPlanResultHtml()}</div>`;
+  return `<div class="card education-plan-card"><div class="detail-top"><div><h2>교육 최적일 추천</h2><p class="small">월대 등은 주간 근무표 기준, 일대 기사님은 매일 출근으로 계산합니다. 기존 교육 이수자는 설정에 따라 제외합니다.</p></div><div class="actions" style="margin-top:0"><button onclick="closeEducationPlanner()">접기</button><button class="red" onclick="clearEducationPlan()">추천 지우기</button></div></div><div class="form-row"><div><label>교육</label><select id="education-plan-name">${options}</select></div><div><label>대상 그룹</label><select id="education-plan-target">${["전체","월대","일대","로더","굴착기"].map(x=>`<option value="${x}" ${x===educationPlanDraft.target_mode?"selected":""}>${x}</option>`).join("")}</select></div><div><label>이수자 처리</label><select id="education-plan-completion"><option value="pending" ${educationPlanDraft.completion_mode==="pending"?"selected":""}>현재 미이수자만</option><option value="all" ${educationPlanDraft.completion_mode==="all"?"selected":""}>기존 이력 무시·전원</option></select></div><div><label>조회 기간</label><div style="display:flex;gap:6px"><input id="education-plan-start" data-format="date" value="${escapeHtml(educationPlanDraft.start_date)}"><input id="education-plan-end" data-format="date" value="${escapeHtml(educationPlanDraft.end_date)}"></div></div></div><div class="actions"><button class="primary" onclick="analyzeEducationPlan()">추천 날짜 계산</button></div>${educationPlanResultHtml()}</div>`;
 }
 function goEducationPlanDate(dateText){
   const d=new Date(dateText+"T00:00:00");
@@ -1603,6 +1605,9 @@ function renderCalendar(){
   const acOutsideMonth=[["이전",ac.previous,""],["다음",ac.next," ac-next-label"],["추가",ac.extra," ac-extra-label"],["추가+",ac.extra2," ac-extra2-label"]]
     .filter(([,date])=>date && !date.startsWith(monthPrefix))
     .map(([direction,date,cls])=>`<div class="ac-partner-date${cls}">${direction} AC · ${allChangePartnerLabel(calendarDetailDate,date)}</div>`).join("");
+  const acPlusPlusStatus=ac.hasReference && ac.next && ac.extra && !ac.extra2
+    ? `<p class="small" style="color:#be185d;font-weight:800;margin:8px 0">AC++ 해당 날짜 없음 · ${escapeHtml(allChangeShiftType)} 근무 기준, 선택일·AC·AC+ 근무자와 겹치지 않는 이후 근무일이 등록된 근무표에 없습니다.</p>`
+    : "";
   const educationRecommended=Object.fromEntries((educationPlanResult?.recommendations||[]).map(x=>[x.date,x]));
   for(let i=0;i<first.getDay();i++) days.push(`<div class="day-cell empty"></div>`);
   for(let d=1;d<=last.getDate();d++){
@@ -1661,7 +1666,7 @@ function renderCalendar(){
   document.getElementById("page-calendar").innerHTML=`
     <div class="card"><div class="calendar-toolbar"><button onclick="moveCalendarMonth(-1)">이전달</button><div class="calendar-title">${y}년 ${m+1}월 통합 캘린더</div><button onclick="moveCalendarMonth(1)">다음달</button></div>
       <div class="actions"><button class="primary" onclick="openEducationPlanner()">교육 일정 찾기</button><button onclick="goCalendarToday()">오늘로 이동</button><button onclick="loadAll()">새로고침</button><button onclick="refreshCalendarHolidays()">공휴일 업데이트</button></div>
-      ${shiftSummaryHtml(calendarDetailDate)}<p class="calendar-help small">날짜를 선택하면 해당 날짜의 근무자와 업무를 함께 확인할 수 있습니다. 연속 업무는 하나의 색상 막대로 이어집니다.</p></div>
+      ${shiftSummaryHtml(calendarDetailDate)}${acPlusPlusStatus}<p class="calendar-help small">날짜를 선택하면 해당 날짜의 근무자와 업무를 함께 확인할 수 있습니다. 연속 업무는 하나의 색상 막대로 이어집니다.</p></div>
     ${educationPlannerHtml()}
     <div class="card"><div class="calendar-toolbar"><div class="actions" role="group" aria-label="올체인지 근무 구분" style="margin:0"><b>올체인지</b>${["주간","야간"].map(type=>`<button type="button" class="${type===allChangeShiftType?"primary":""}" aria-pressed="${type===allChangeShiftType}" onclick="setAllChangeShiftType('${type}')">${type}</button>`).join("")}</div><div class="small" aria-live="polite">${ac.previous||ac.next?"노란색 · 기준/이전　초록색 · 다음　보라색 · 추가　분홍색 · 추가+":ac.hasReference?`겹침 없는 ${allChangeShiftType} 근무일이 없습니다.`:`선택한 날짜에 등록된 ${allChangeShiftType} 근무가 없습니다.`}</div></div><div class="calendar-grid">${["일","월","화","수","목","금","토"].map((x,i)=>`<div class="calendar-head ${i===0?'sun':i===6?'sat':''}">${x}</div>`).join("")}${days.join("")}</div></div>
     <div class="card"><div class="detail-top"><h2>${calendarDetailDate} 일정</h2><div class="actions"><button class="primary" onclick="openWorkScheduleDetail('${calendarDetailDate}')">업무 스케줄 추가</button><button onclick="openShiftDetail('${calendarDetailDate}')">근무 설정</button></div></div><div class="work-schedule-list">${scheduleList}</div></div>
@@ -1736,8 +1741,12 @@ function workerShiftModalHtml(workerId, saved){
         ${["일","월","화","수","목","금","토"].map(x => `<div class="shift-mini-head">${x}</div>`).join("")}
         ${cells.join("")}
       </div>
-      <div class="actions"><button class="primary" onclick="saveWorkerShiftSelections(${workerId})">확인</button><button class="red" onclick="clearWorkerShiftSelections()">선택 전체 해제</button><button onclick="closeWorkerShiftModal()">닫기</button></div>
-      <p class="small">확인을 누르면 이 기사님의 기존 근무일은 새 선택값 기준으로 교체됩니다. 다른 기사님의 근무는 그대로 유지됩니다.</p>
+      <div class="preset-box"><b>기간 지정 선택 해제</b><p class="small">이 기사님의 지정 기간 근무만 해제합니다. 기간 밖의 기존 근무는 그대로 유지됩니다.</p>
+        <div class="grid"><div><label for="shift-clear-start">해제 시작일</label><input type="date" id="shift-clear-start" value="${formatDate(new Date(y,m,1))}"></div><div><label for="shift-clear-end">해제 종료일</label><input type="date" id="shift-clear-end" value="${formatDate(new Date(y,m+1,0))}"></div></div>
+        <div class="actions"><button type="button" class="red" onclick="clearWorkerShiftSelections()">선택 해제</button></div>
+      </div>
+      <div class="actions"><button class="primary" onclick="saveWorkerShiftSelections(${workerId})">확인 · 변경사항 저장</button><button onclick="closeWorkerShiftModal()">닫기</button></div>
+      <p class="small">날짜를 누르거나 선택 해제로 변경한 내용은 확인을 누를 때 저장됩니다. 기간 밖 근무는 보존됩니다.</p>
     </div>
   </div>`;
 }
@@ -1845,15 +1854,23 @@ function toggleShiftDraftDate(dateText){
   renderCalendar();
 }
 function clearWorkerShiftSelections(){
-  if(!confirm("현재 선택창에서 이 기사님의 근무 선택을 전부 해제할까요? 확인 저장 전까지는 DB에 반영되지 않습니다.")) return;
-  shiftDraftSelections = {};
+  const start=val("shift-clear-start"), end=val("shift-clear-end");
+  if(!isValidDateText(start)||!isValidDateText(end)) return toast("해제 시작일과 종료일을 확인하세요.");
+  if(start>end) return toast("종료일은 시작일 이후여야 합니다.");
+  const count=Object.keys(shiftDraftSelections).filter(date=>date>=start&&date<=end).length;
+  if(!count) return toast("해당 기간에 선택된 근무가 없습니다.");
+  if(!confirm(`${start} ~ ${end} 기간의 이 기사님 근무 ${count}건을 선택 해제할까요?\n확인 · 변경사항 저장을 누르기 전까지 서버에는 반영되지 않습니다.`)) return;
+  for(const date of Object.keys(shiftDraftSelections)){
+    if(date>=start&&date<=end) delete shiftDraftSelections[date];
+  }
   renderCalendar();
+  toast(`${count}건 선택 해제 · 저장 전`);
 }
 async function saveWorkerShiftSelections(workerId){
-  const note = val("shift-note");
   const dates = Object.keys(shiftDraftSelections).sort();
   const old = shiftCalendar().filter(x => Number(x.worker_id) !== Number(workerId));
-  const added = dates.map(work_date => ({ work_date, worker_id:Number(workerId), shift_type:shiftDraftSelections[work_date], note }));
+  const previous=new Map(shiftCalendar().filter(x=>Number(x.worker_id)===Number(workerId)).map(x=>[x.work_date,x]));
+  const added = dates.map(work_date => ({ ...previous.get(work_date), work_date, worker_id:Number(workerId), shift_type:shiftDraftSelections[work_date], note:previous.get(work_date)?.note||"" }));
   const res = await db.from("settings").upsert({ key:"shift_calendar", value:JSON.stringify([...old, ...added]) });
   if(res.error){ console.error(res.error); return toast("근무 저장 오류"); }
   activeShiftWorkerId = null;
