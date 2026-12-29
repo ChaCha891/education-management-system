@@ -147,6 +147,27 @@
 <meta name="theme-color" content="#1d4ed8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ISHM 관리자">
+<style>
+#page-assessment-materials{font-family:"Malgun Gothic","맑은 고딕",system-ui,sans-serif}
+#page-assessment-materials input,#page-assessment-materials select,#page-assessment-materials textarea,#page-assessment-materials button{font-family:inherit}
+#page-assessment-materials .ea-panel{border-top:4px solid var(--primary)}
+#page-assessment-materials .ea-pill{font-size:12px;font-weight:700;background:#e0f2fe;color:#075985;border-radius:999px;padding:5px 9px;white-space:nowrap}
+#page-assessment-materials .ea-source{margin:16px 0;padding:14px;background:#f8fafc;border:1px solid var(--line);border-radius:12px}
+#ea-file-wrap,#ea-paste-wrap{margin-top:12px}
+#ea-paste{min-height:150px}
+#page-assessment-materials .ea-status{background:#eff6ff;border-radius:10px;padding:10px 12px;margin:12px 0;overflow-wrap:anywhere;font-size:14px}
+#page-assessment-materials button:disabled{opacity:.48;cursor:not-allowed}
+#page-assessment-materials .ea-question{padding:16px;border:1px solid var(--line);border-radius:14px;margin:12px 0;background:#fafcfe;min-width:0}
+#page-assessment-materials .ea-question h3{font-size:15px;margin:0 0 12px;color:#1d4ed8}
+#page-assessment-materials .ea-question textarea{min-height:62px;line-height:1.6}
+#page-assessment-materials .ea-question label{margin:8px 0}
+#page-assessment-materials .ea-evidence{margin-top:12px;border-left:3px solid #93c5fd;background:#eff6ff;padding:10px 12px;overflow-wrap:anywhere;color:#1e3a8a;font-size:13px;line-height:1.6}
+#page-assessment-materials .ea-evidence p{margin:4px 0 0;color:#334155}
+#page-assessment-materials .ea-option-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+#page-assessment-materials .ea-review{display:flex;align-items:center;gap:8px;padding:12px;border:1px solid var(--line);border-radius:10px;color:var(--text);font-size:14px}
+#page-assessment-materials .ea-review input{width:auto;flex:0 0 auto}
+@media(max-width:760px){#page-assessment-materials .ea-option-grid{grid-template-columns:minmax(0,1fr)}#page-assessment-materials .ea-question{padding:12px}#page-assessment-materials .detail-top{flex-wrap:wrap;gap:8px}}
+</style>
 </head>
 <body>
   <div class="header">
@@ -161,6 +182,7 @@
       <button onclick="showPage('workers')" id="nav-workers">기사님</button>
       <button onclick="showPage('incidents')" id="nav-incidents">지적·사고 이력</button>
       <button onclick="showPage('history')" id="nav-history">교육현황</button>
+      <button onclick="showPage('assessment-materials')" id="nav-assessment-materials">교육평가 자료</button>
       <button onclick="showPage('retention')" id="nav-retention">보관관리</button>
       <button onclick="showPage('equipment')" id="nav-equipment">장비관리</button>
       <button onclick="showPage('memo')" id="nav-memo">메모</button>
@@ -186,6 +208,33 @@
     <section id="page-workers" class="page hidden"></section>
     <section id="page-incidents" class="page hidden"></section>
     <section id="page-history" class="page hidden"></section>
+    <section id="page-assessment-materials" class="page hidden">
+      <div class="card ea-panel">
+        <div class="detail-top"><h2>교육평가 자료 만들기</h2><span class="ea-pill">내 기기에서 처리</span></div>
+        <p class="small">교육자료의 원문에 있는 핵심 내용을 골라 10문항을 만듭니다. 문항 · 정답 · 근거를 검토한 다음 저장하세요.</p>
+        <div class="grid ea-grid">
+          <div><label for="ea-title">평가 제목</label><input id="ea-title" autocomplete="off" maxlength="120" placeholder="예: 12월 정기안전보건교육 평가"></div>
+          <div><label for="ea-mode">출제 방식</label><select id="ea-mode"><option value="blank">빈칸형 (헤르메스 방식)</option><option value="choice">객관식 4지선다</option></select></div>
+        </div>
+        <div class="ea-source">
+          <label for="ea-source">교육 자료 입력</label><select id="ea-source"><option value="pdf">PDF 파일</option><option value="text">교육 본문 직접 붙여넣기</option></select>
+          <div id="ea-file-wrap"><label for="ea-file">PDF 선택</label><input id="ea-file" autocomplete="off" type="file" accept=".pdf,application/pdf"><p class="small">최대 32MB · 120쪽. 텍스트 선택이 가능한 PDF를 사용하세요.</p></div>
+          <div id="ea-paste-wrap" class="hidden"><label for="ea-paste">교육 본문</label><textarea id="ea-paste" autocomplete="off" maxlength="400000" placeholder="교육 내용을 붙여넣으세요. 페이지를 나누려면 줄 하나에 --- 를 넣으세요."></textarea></div>
+        </div>
+        <div class="actions"><button id="ea-generate" type="button" class="primary">10문항 만들기</button><button id="ea-cancel" type="button" disabled>중지</button><button id="ea-clear" type="button">초기화</button></div>
+        <p id="ea-status" role="status" aria-live="polite" class="ea-status">자료를 선택하세요.</p>
+        <p class="small">PDF와 추출한 원문은 서버에 업로드하지 않습니다. 문항은 현재 탭에만 보관되며 새로고침하면 사라집니다. 스캔 PDF는 텍스트 붙여넣기를 이용하세요.</p>
+      </div>
+      <div id="ea-result" class="hidden">
+        <div class="card"><div class="detail-top"><h2>문항 검토</h2><span id="ea-summary" class="small"></span></div><p class="small">실제 교육자료와 비교하여 문제의 적절성, 정답·오답의 타당성, 안전 수칙을 검토하세요. 빈칸형은 빈칸 표시를 그대로 두세요. 자동 출제는 초안입니다.</p><div id="ea-questions"></div></div>
+        <div class="card">
+          <h2>검토 및 저장</h2>
+          <label class="ea-review"><input id="ea-review" autocomplete="off" type="checkbox" disabled> 10문항과 정답·보기·원문 근거를 직접 확인했습니다.</label>
+          <div class="actions"><button id="ea-download" type="button" class="primary" disabled>문제지 엑셀</button><button id="ea-master" type="button" disabled>관리자용 엑셀 (정답 포함)</button><button id="ea-json" type="button" class="hidden" disabled>객관식 JSON</button></div>
+          <p class="small">문제지에는 정답이 포함되지 않습니다. 관리자용 파일은 답안 채점과 원문 근거 확인에 사용하세요. JSON은 기존 교육평가 가져오기 형식입니다. 자동 공개·기사님 배정은 하지 않습니다.</p>
+        </div>
+      </div>
+    </section>
     <section id="page-retention" class="page hidden"></section>
     <section id="page-equipment" class="page hidden"></section>
     <section id="page-memo" class="page hidden"></section>
@@ -1353,7 +1402,7 @@ function startTodayAutoUpdater() {
 
 
 // v25: 기존 탭을 그대로 사용하며 새 통합 요약 화면과 빠른 이동만 추가합니다.
-const ishmQuickPages=[['overview','🏠 통합 요약'],['mobile','📱 현장 모바일'],['dashboard','📊 PC 대시보드'],['calendar','📅 캘린더'],['workers','👷 기사님'],['incidents','⚠️ 지적·사고'],['history','🎓 교육현황'],['equipment','🚜 장비관리'],['worklog','📝 업무일지'],['special','📋 특별업무'],['memo','📌 메모'],['retention','🗄️ 보관관리'],['settings','⚙️ 설정']];
+const ishmQuickPages=[['overview','🏠 통합 요약'],['mobile','📱 현장 모바일'],['dashboard','📊 PC 대시보드'],['calendar','📅 캘린더'],['workers','👷 기사님'],['incidents','⚠️ 지적·사고'],['history','🎓 교육현황'],['assessment-materials','교육평가 자료'],['equipment','🚜 장비관리'],['worklog','📝 업무일지'],['special','📋 특별업무'],['memo','📌 메모'],['retention','🗄️ 보관관리'],['settings','⚙️ 설정']];
 function toggleQuickNav(force){
  const panel=document.getElementById('ishm-quick-panel');const btn=document.getElementById('ishm-quick-toggle');if(!panel)return;
  const open=typeof force==='boolean'?force:panel.classList.contains('hidden');
@@ -2865,7 +2914,7 @@ function renderHistory(){
   const assignmentRows=educationAssignments().slice().sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||""))).map(a=>{const names=(a.worker_ids||[]).map(id=>state.workers.find(w=>Number(w.id)===Number(id))?.name).filter(Boolean);const done=(a.worker_ids||[]).filter(id=>assignmentCompletion(a,id)?.completed).length;return `<div class="assignment-item"><div class="detail-top"><div><b>${escapeHtml(a.education_name)}</b><span class="mini">${escapeHtml(a.education_date)} · ${escapeHtml(a.target_mode||"개별")} · 이수 ${done}/${names.length}명</span><span class="mini">${escapeHtml(names.join(", "))}</span></div><button class="red" onclick="deleteEducationAssignment('${jsString(a.id)}')">삭제</button></div></div>`;}).join("")||`<p class="small">등록된 교육 배정이 없습니다.</p>`;
   const templateRows=educationTemplates().map(t=>`<div class="assignment-item"><div class="detail-top"><div><b>${escapeHtml(t.title)}</b><span class="mini">${escapeHtml(t.file_name||"")} · ${escapeHtml(t.mapping_status||"셀 위치 미지정")}</span></div><div class="actions"><a class="btn" href="${escapeHtml(t.url)}" target="_blank" rel="noopener">파일 열기</a><button class="red" onclick="deleteEducationTemplate('${jsString(t.id)}')">삭제</button></div></div></div>`).join("")||`<p class="small">등록된 교육 양식이 없습니다.</p>`;
   const inputCard = mobile ? `` : `<div class="card"><h2>교육현황 입력</h2><div class="form-row"><div><label>기사님</label><select id="hist-worker">${workerOptions("", true)}</select></div><div><label>교육내용</label><input id="hist-name" list="hist-list"><datalist id="hist-list">${eduOptions()}</datalist></div><div><label>교육일자</label><input id="hist-date" data-format="date" data-default-date="today" value="${todayStr()}" placeholder="숫자만 입력 예: 20260512"></div><div><label>비고</label><input id="hist-note"></div></div><div class="actions"><button class="primary" onclick="saveHistory()">교육 이력 저장</button></div></div>`;
-  document.getElementById("page-history").innerHTML=`<div class="card"><h2>교육 대상자 배정</h2><div class="form-row"><div><label>교육명</label><input id="assignment-education" list="assignment-edu-list"><datalist id="assignment-edu-list">${eduOptions()}</datalist></div><div><label>교육일자</label><input id="assignment-date" data-format="date" data-default-date="today" value="${todayStr()}"></div><div style="grid-column:span 2"><label>비고</label><input id="assignment-note"></div></div><div class="actions"><button data-target-mode="전체" onclick="selectAssignmentTargets('전체')">전체 선택</button><button data-target-mode="굴착기" onclick="selectAssignmentTargets('굴착기')">굴착기</button><button data-target-mode="로더" onclick="selectAssignmentTargets('로더')">로더</button><button data-target-mode="개별" onclick="selectAssignmentTargets('개별')">선택 해제 후 개별 선택</button></div><div class="assignment-worker-checks" id="assignment-worker-checks" style="margin-top:10px">${workerChecks}</div><div class="actions"><button class="primary" onclick="saveEducationAssignment()">선택 대상에게 교육 배정</button></div></div>
+  document.getElementById("page-history").innerHTML=`<div class="card"><div class="detail-top"><h2>교육평가 자료</h2><button class="primary" onclick="showPage('assessment-materials')">평가자료 만들기</button></div></div><div class="card"><h2>교육 대상자 배정</h2><div class="form-row"><div><label>교육명</label><input id="assignment-education" list="assignment-edu-list"><datalist id="assignment-edu-list">${eduOptions()}</datalist></div><div><label>교육일자</label><input id="assignment-date" data-format="date" data-default-date="today" value="${todayStr()}"></div><div style="grid-column:span 2"><label>비고</label><input id="assignment-note"></div></div><div class="actions"><button data-target-mode="전체" onclick="selectAssignmentTargets('전체')">전체 선택</button><button data-target-mode="굴착기" onclick="selectAssignmentTargets('굴착기')">굴착기</button><button data-target-mode="로더" onclick="selectAssignmentTargets('로더')">로더</button><button data-target-mode="개별" onclick="selectAssignmentTargets('개별')">선택 해제 후 개별 선택</button></div><div class="assignment-worker-checks" id="assignment-worker-checks" style="margin-top:10px">${workerChecks}</div><div class="actions"><button class="primary" onclick="saveEducationAssignment()">선택 대상에게 교육 배정</button></div></div>
   <div class="card"><h2>교육 배정 목록</h2><div class="assignment-list">${assignmentRows}</div></div>
   <div class="card"><h2>교육 양식 템플릿</h2><p class="small">엑셀·PDF·문서 양식을 먼저 등록합니다. 등록된 양식 파일을 열어 교육 서류 작성에 사용할 수 있습니다.</p><div class="form-row"><div><label>양식 이름</label><input id="template-title" placeholder="예: 정기안전보건교육 일지"></div><div style="grid-column:span 2"><label>양식 파일</label><input id="template-file" type="file" accept=".xlsx,.xls,.pdf,.docx,.hwp,.hwpx"></div><div><label>&nbsp;</label><button class="primary" onclick="uploadEducationTemplate(document.getElementById('template-file').files)">양식 등록</button></div></div><div class="assignment-list">${templateRows}</div></div>
   <div class="card"><h2>기사님 앱 · 추가 교육 공개</h2>
@@ -3552,7 +3601,7 @@ async function resetDefaultRules(){
 async function saveSettings(){ const value=val("sms-template"); const res=await db.from("settings").upsert({key:"sms_template", value}); if(res.error)return toast("저장 오류"); clearDraftForPage("settings"); await loadAll(); toast("저장 완료"); }
 
 function draftPrefix(page=currentPage){ return `educationSystemDraft:${page}:`; }
-function draftEnabledPage(page=currentPage){ return !["mobile","dashboard"].includes(page); }
+function draftEnabledPage(page=currentPage){ return !["mobile","dashboard","assessment-materials"].includes(page); }
 function saveDraftForPage(page=currentPage){
   if(!draftEnabledPage(page)) return;
   document.querySelectorAll(`#page-${page} input, #page-${page} select, #page-${page} textarea`).forEach(el=>{
@@ -4242,7 +4291,7 @@ window.addEventListener("load", async () => {
   await loadAll();
   const params = new URLSearchParams(location.search);
   const shortcutPage = params.get("page");
-  showPage(shortcutPage === "patrol" ? "patrol" : "overview");
+  showPage(shortcutPage === "patrol" ? "patrol" : shortcutPage === "assessment-materials" ? "assessment-materials" : "overview");
   loadNotices();
   tbmLoad();
   listeningLoad();
@@ -4265,5 +4314,6 @@ if ("serviceWorker" in navigator) {
 }
 
 </script>
+<script type="module" src="./assessment-ui.mjs"></script>
 </body>
 </html>
