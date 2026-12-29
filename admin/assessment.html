@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<title>ISHM 교육평가</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#17253b;font-family:"Malgun Gothic","맑은 고딕",system-ui,sans-serif;line-height:1.5}header{background:#fff;border-bottom:1px solid #e1e7ef;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;font-weight:700;color:#2563eb}header strong{font-size:23px}header span{font-size:13px;color:#65768b}main{max-width:650px;margin:auto;padding:16px 14px 94px}.card{background:white;border:1px solid #dfe6ef;border-radius:14px;padding:18px;margin-bottom:14px;box-shadow:0 2px 8px #17253b08}h1{font-size:23px;line-height:1.3;margin:0 0 10px;overflow-wrap:anywhere}h2{font-size:18px;margin:0 0 14px}p{margin:8px 0}.small{font-size:13px;color:#65768b}label{display:block;font-size:14px;color:#4b5d75;font-weight:700;margin:12px 0 6px}select,button{font:inherit;width:100%;border-radius:9px;border:1px solid #d9e2ee;background:white;color:#17253b;padding:12px}button{font-weight:700;cursor:pointer}button.primary{background:#2563eb;color:white;border-color:#2563eb}button:disabled{opacity:.45;cursor:not-allowed}.opt{display:flex;align-items:center;gap:10px;border:1px solid #dfe6ef;border-radius:9px;padding:12px;margin:7px 0;font-size:15px;font-weight:500;color:#17253b;cursor:pointer;overflow-wrap:anywhere}.opt:has(input:checked){background:#eef5ff;border-color:#729cff;color:#1d4ed8}.opt input{width:19px;height:19px;flex:none;accent-color:#2563eb}.opt span{min-width:0}.progress{height:8px;background:#e2e8f0;border-radius:6px;overflow:hidden;margin:10px 0 0}.progress b{height:100%;background:#2563eb;display:block;transition:width .2s}.row{display:flex;align-items:center;justify-content:space-between;gap:8px}.status{padding:12px;background:#eff6ff;border-radius:9px;color:#1e40af;overflow-wrap:anywhere}.status:empty{display:none}.status.error{background:#fff1f2;color:#b91c1c}.bar{position:fixed;bottom:0;background:white;border-top:1px solid #dfe5ed;left:0;right:0;padding:10px max(14px,calc((100vw - 622px)/2)) max(12px,env(safe-area-inset-bottom));display:flex;gap:8px}.bar button{flex:1}.done{text-align:center}.done .tick{font-size:36px;font-weight:bold;color:#2563eb;background:#eaf2ff;border-radius:50%;width:70px;height:70px;display:grid;place-items:center;margin:8px auto 18px}.qno{font-size:14px;color:#2563eb;font-weight:700;margin-bottom:9px}.prompt{font-size:17px;font-weight:700;overflow-wrap:anywhere;margin-bottom:12px}
+</style>
+</head>
+<body><header><strong>ISHM</strong><span>교육평가</span></header><main id="app"><div class="card"><h1>평가 불러오는 중…</h1></div></main>
+<noscript>이 평가를 이용하려면 JavaScript를 활성화하세요.</noscript>
+<script>
+const SUPABASE_URL = "https://widvjrtvjjuvknpjujkf.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndpZHZqcnR2amp1dmtucGp1amtmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg0ODY0NzIsImV4cCI6MjA5NDA2MjQ3Mn0.ThmHVS56_yf1L3yGq8sJHBtSiLHu8javo5aboqwvKBA";
+(()=>{
+'use strict';
+const app=document.getElementById('app'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const token=location.hash.slice(1);
+let data=null,recipient=null,company='',answers=[],step=0,stage='identity',busy=false,notice='',fault=false;
+const uuid=s=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(s??''));
+async function rpc(name,payload){
+ const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),20000);
+ try{const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:ctl.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+ const v=await r.json();if(!r.ok)throw Error(v.message||'서버 오류');return v;}catch(e){if(e.name==='AbortError')throw Error('연결 시간이 초과되었습니다. 다시 시도하세요. 제출 중 오류라면 관리자에게 접수 여부를 확인하세요.');throw e;}finally{clearTimeout(timer);}
+}
+function msg(t,error=false){notice=t;fault=error;const el=document.getElementById('status');if(el){el.textContent=t;el.classList.toggle('error',error);}}
+function render(){
+ if(!data)return;
+ const head='<div class="card"><h1>'+esc(data.title)+'</h1><p class="small">'+esc(data.education_date)+' · '+data.questions.length+'문항 · 100점</p>'+(recipient&&stage==='questions'?'<div class="row small"><span>'+esc(recipient.name)+' · '+esc(recipient.company)+'</span><strong>'+answers.filter(Boolean).length+' / '+answers.length+'</strong></div><div class="progress"><b style="width:'+100*answers.filter(Boolean).length/answers.length+'%"></b></div>':'')+'</div>';
+ const status='<div id="status" role="status" aria-live="polite" class="status '+(fault?'error':'')+'">'+esc(notice)+'</div>';
+ if(stage==='identity'){
+  const companies=[...new Set(data.recipients.map(r=>r.company))];
+  app.innerHTML=head+'<div class="card"><h2>응시자 선택</h2><label for="company">사업자</label><select id="company"><option value="">사업자 선택</option>'+companies.map(x=>'<option value="'+esc(x)+'" '+(company===x?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select><label for="worker">이름</label><select id="worker" '+(!company?'disabled':'')+'><option value="">이름 선택</option>'+data.recipients.filter(r=>r.company===company).map(r=>'<option value="'+esc(r.id)+'" '+(recipient?.id===r.id?'selected':'')+'>'+esc(r.name)+'</option>').join('')+'</select><p class="small">본인의 사업자와 이름을 선택하세요. 별도 로그인이 필요하지 않습니다.</p><button id="start" class="primary" '+(!recipient?'disabled':'')+'>평가 시작</button></div>'+status;
+ }else if(stage==='questions'){
+  const begin=step*2,end=Math.min(begin+2,answers.length);
+  app.innerHTML=head+data.questions.slice(begin,end).map((q,k)=>{const i=begin+k;return '<div class="card"><div class="qno">'+(i+1)+'번</div><div class="prompt">'+esc(q.prompt)+'</div>'+q.options.map((o,j)=>'<label class="opt"><input type="radio" name="a'+i+'" data-index="'+i+'" value="'+(j+1)+'" '+(answers[i]===j+1?'checked':'')+' '+(busy?'disabled':'')+'><span>'+(j+1)+'. '+esc(o)+'</span></label>').join('')+'</div>';}).join('')+status+'<div class="bar"><button id="prev" '+(busy?'disabled':'')+'>'+(step===0?'응시자 변경':'이전')+'</button><button id="next" class="primary" '+(busy?'disabled':'')+'>'+(end===answers.length?'제출하기':'다음 문제 →')+'</button></div>';
+ }else{
+  app.innerHTML='<div class="card done"><div class="tick">✓</div><h1>제출 완료</h1><p>'+esc(recipient.name)+' 기사님, 평가가 정상적으로 제출되었습니다.</p><p class="small">'+esc(data.title)+' · '+answers.length+'/'+answers.length+'문항</p><button id="finish" class="primary" style="margin-top:18px">완료</button></div>';
+ }
+}
+app.addEventListener('change',e=>{
+ if(e.target.id==='company'){company=e.target.value;recipient=null;render();}
+ else if(e.target.id==='worker'){recipient=data.recipients.find(r=>r.id===e.target.value&&r.company===company)||null;document.getElementById('start').disabled=!recipient;}
+ else if(e.target.dataset.index!==undefined){answers[Number(e.target.dataset.index)]=Number(e.target.value);msg('');const progress=app.querySelector('.progress b'), counter=app.querySelector('.row.small strong');if(progress)progress.style.width=100*answers.filter(Boolean).length/answers.length+'%';if(counter)counter.textContent=answers.filter(Boolean).length+' / '+answers.length;}
+});
+app.addEventListener('click',async e=>{
+ const b=e.target.closest('button');if(!b||b.disabled||busy)return;
+ if(b.id==='start'&&recipient){stage='questions';step=0;answers=Array(data.questions.length).fill(0);notice='';render();window.scrollTo(0,0);}
+ else if(b.id==='prev'){if(step===0){if(answers.some(Boolean)&&!confirm('응시자를 변경하면 작성 중인 답안이 지워집니다. 계속할까요?'))return;stage='identity';answers=[];}else step--;notice='';render();window.scrollTo(0,0);}
+ else if(b.id==='next'){
+  const end=Math.min(step*2+2,answers.length);if(answers.slice(step*2,end).some(a=>!a)){msg('현재 문제의 보기를 모두 선택하세요.',true);return;}
+  if(end<answers.length){step++;notice='';render();window.scrollTo(0,0);return;}
+  const missing=answers.indexOf(0);if(missing!==-1){step=Math.floor(missing/2);render();msg('모든 문항에 답해주세요.',true);return;}
+  if(!confirm(recipient.company+' '+recipient.name+' 님의 답안을 제출하시겠습니까? 제출 후 수정할 수 없습니다.'))return;
+  busy=true;render();msg('제출하는 중...');
+  try{const result=await rpc('ishm_paper_submit_v2',{p_token:token,p_recipient:recipient.id,p_answers:answers});if(result?.ok!==true)throw Error('제출 결과를 확인하지 못했습니다.');stage='done';notice='';}
+  catch(err){msg(err.message||'제출하지 못했습니다.',true);}
+  finally{busy=false;render();window.scrollTo(0,0);}
+ }else if(b.id==='finish'){app.innerHTML='<div class="card done"><h1>평가를 마쳤습니다.</h1><p>이 창을 닫으셔도 됩니다.</p></div>';}
+ else if(b.id==='retry')load();
+});
+async function load(){
+ if(!uuid(token)){app.innerHTML='<div class="card"><h1>유효하지 않은 링크입니다.</h1><p>관리자가 발급한 응시 링크를 열어주세요.</p></div>';return;}
+ app.innerHTML='<div class="card"><h1>평가 불러오는 중…</h1></div>';
+ try{
+  const v=await rpc('ishm_paper_open_v2',{p_token:token});
+  if(!Array.isArray(v?.questions)||!v.questions.length||!Array.isArray(v.recipients))throw Error('평가 자료 형식 오류');
+  data=v;stage='identity';notice='';render();
+ }catch(e){app.innerHTML='<div class="card"><h1>평가를 열 수 없습니다.</h1><p>'+esc(e.message||'연결을 확인하세요.')+'</p><button id="retry">다시 시도</button></div>';}
+}
+load();
+})();
+</script></body></html>
